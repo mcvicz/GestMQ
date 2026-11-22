@@ -1,13 +1,17 @@
 """Camera + MediaPipe GestureRecognizer, publishing gesture events over MQTT.
 
-Runs on the Raspberry Pi (USB camera through OpenCV, or a CSI module through
-picamera2) and on a laptop with a built-in camera for development:
+Runs on the Raspberry Pi (CSI module through picamera2, or a USB camera
+through OpenCV) and on a laptop with a built-in camera for development:
 
     python -m gestmq.detector
+
+Without a camera the service keeps running, reports ``camera: null`` in its
+telemetry and retries every few seconds, so plugging a camera in is enough.
 """
 
 from __future__ import annotations
 
+import glob
 import logging
 import time
 from dataclasses import dataclass
@@ -25,12 +29,14 @@ from .mqttio import Service, setup_logging, stop_event
 
 log = logging.getLogger("gestmq.detector")
 
-MAX_READ_FAILURES = 100  # about 5 s without frames: exit and let systemd restart us
+MAX_READ_FAILURES = 100  # about 5 s without frames: reopen the camera
+CAMERA_RETRY_S = 5
 
 
 @dataclass(frozen=True)
 class DetectorSettings:
-    camera: str  # "0", "1", ... for OpenCV (USB/V4L2, laptop) or "picamera2" (CSI)
+    # "auto", "picamera2" (CSI), a number for OpenCV (laptop) or a device path
+    camera: str
     width: int
     height: int
     model: Path
@@ -43,7 +49,7 @@ class DetectorSettings:
     @classmethod
     def from_env(cls) -> DetectorSettings:
         return cls(
-            camera=env("CAMERA", "0"),
+            camera=env("CAMERA", "auto"),
             width=int(env("WIDTH", "640")),
             height=int(env("HEIGHT", "480")),
             model=Path(env("MODEL", "models/gesture_recognizer.task")),
@@ -55,14 +61,37 @@ class DetectorSettings:
         )
 
 
+def resolve_camera(setting: str) -> str:
+    """Pick a camera source for GESTMQ_CAMERA=auto.
+
+    Order: a CSI module (picamera2), then a USB camera by its stable udev
+    name, then OpenCV index 0 (laptop). On a Pi 5, /dev/video0 is usually an
+    ISP node, not a camera, which is why USB cameras are looked up by id.
+    """
+    if setting != "auto":
+        return setting
+    try:
+        from picamera2 import Picamera2
+
+        if any("usb" not in str(cam.get("Id", "")).lower() for cam in Picamera2.global_camera_info()):
+            return "picamera2"
+    except Exception:  # not a Pi, or libcamera trouble: fall through to OpenCV
+        pass
+    usb = sorted(glob.glob("/dev/v4l/by-id/*-video-index0"))
+    if usb:
+        return usb[0]
+    return "0"
+
+
 class Camera:
-    """Frames as BGR arrays from OpenCV or picamera2."""
+    """Frames as BGR arrays from picamera2 or OpenCV."""
 
     def __init__(self, source: str, width: int, height: int) -> None:
+        self.source = source
         self._picam = None
         self._cap = None
         if source == "picamera2":
-            from picamera2 import Picamera2  # system package (apt), see README
+            from picamera2 import Picamera2  # system package (apt python3-picamera2)
 
             self._picam = Picamera2()
             config = self._picam.create_video_configuration(
@@ -70,8 +99,12 @@ class Camera:
             )
             self._picam.configure(config)
             self._picam.start()
+            time.sleep(2)  # let exposure and white balance settle
         else:
-            self._cap = cv2.VideoCapture(int(source) if source.isdigit() else source)
+            if source.isdigit():
+                self._cap = cv2.VideoCapture(int(source))
+            else:
+                self._cap = cv2.VideoCapture(source, cv2.CAP_V4L2)
             self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
             self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
             if not self._cap.isOpened():
@@ -119,6 +152,17 @@ def cpu_temp_c() -> float | None:
         return None  # not a Raspberry Pi
 
 
+def open_camera(cfg: DetectorSettings) -> Camera | None:
+    source = resolve_camera(cfg.camera)
+    try:
+        camera = Camera(source, cfg.width, cfg.height)
+    except Exception as exc:
+        log.warning("no camera (%s: %s), retrying in %d s", source, exc, CAMERA_RETRY_S)
+        return None
+    log.info("camera %s at %dx%d", source, cfg.width, cfg.height)
+    return camera
+
+
 def main() -> int:
     setup_logging()
     cfg = DetectorSettings.from_env()
@@ -127,24 +171,35 @@ def main() -> int:
     service.start()
 
     recognizer = build_recognizer(cfg.model)
-    camera = Camera(cfg.camera, cfg.width, cfg.height)
     debouncer = Debouncer(cfg.stable_frames, cfg.cooldown_s)
     run, seq = protocol.new_run_id(), 0
-    log.info("camera %s at %dx%d, run %s", cfg.camera, cfg.width, cfg.height, run)
+    log.info("run %s", run)
 
+    camera = None
     start_ms = time.monotonic_ns() // 1_000_000
     last_ts_ms = -1
     failures = 0
     frames, infer_s, window_start = 0, 0.0, time.monotonic()
     try:
         while not stop.is_set():
+            if camera is None:
+                camera = open_camera(cfg)
+                if camera is None:
+                    payload = protocol.encode("detector", camera=None, cpu_temp_c=cpu_temp_c())
+                    service.publish(protocol.DETECTOR_TELEMETRY, payload, protocol.QOS_TELEMETRY)
+                    stop.wait(CAMERA_RETRY_S)
+                    continue
+                failures, frames, infer_s, window_start = 0, 0, 0.0, time.monotonic()
+
             frame = camera.read()
             if frame is None:
                 failures += 1
                 if failures >= MAX_READ_FAILURES:
-                    log.error("camera stopped delivering frames")
-                    return 1
-                time.sleep(0.05)
+                    log.error("camera %s stopped delivering frames, reopening", camera.source)
+                    camera.close()
+                    camera = None
+                else:
+                    time.sleep(0.05)
                 continue
             failures = 0
 
@@ -188,6 +243,7 @@ def main() -> int:
             if now - window_start >= cfg.telemetry_s:
                 payload = protocol.encode(
                     "detector",
+                    camera=camera.source,
                     fps=round(frames / (now - window_start), 1),
                     infer_ms=round(1000 * infer_s / max(frames, 1), 1),
                     cpu_temp_c=cpu_temp_c(),
@@ -195,7 +251,8 @@ def main() -> int:
                 service.publish(protocol.DETECTOR_TELEMETRY, payload, protocol.QOS_TELEMETRY)
                 frames, infer_s, window_start = 0, 0.0, now
     finally:
-        camera.close()
+        if camera is not None:
+            camera.close()
         recognizer.close()
         service.stop()
     return 0

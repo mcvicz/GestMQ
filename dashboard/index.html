@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GestMQ</title>
+<style>
+  :root { --bg: #f6f6f4; --card: #fff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc;
+          --ok: #1f8a4c; --bad: #c0392b; --accent: #2563eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --card: #1f1f1d; --ink: #ececea; --muted: #9a9a94; --line: #33332f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink);
+         font: 14px/1.4 system-ui, -apple-system, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 12px; display: flex; gap: 12px; align-items: center; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+  .wide { grid-column: 1 / -1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+  .on { color: var(--ok); border-color: var(--ok); }
+  .off { color: var(--bad); border-color: var(--bad); }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 12px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--accent);
+           background: transparent; color: var(--accent); cursor: pointer; }
+  button:hover { background: var(--accent); color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; }
+  .scroll { overflow-x: auto; }
+  #log { font: 12px/1.5 ui-monospace, Menlo, monospace; max-height: 320px; overflow: auto; }
+  #log div { white-space: pre-wrap; word-break: break-all; border-bottom: 1px solid var(--line); }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<h1>GestMQ <span id="conn" class="chip off">rozłączony</span></h1>
+<div class="grid">
+  <section class="card">
+    <h2>Usługi (status, retained + Last Will)</h2>
+    <div id="services" class="chips"><span class="muted">czekam na brokera…</span></div>
+  </section>
+  <section class="card">
+    <h2>Detektor</h2>
+    <div class="stats">
+      <span>kamera</span><b id="t-camera">—</b>
+      <span>FPS</span><b id="t-fps">—</b>
+      <span>inferencja</span><b id="t-infer">—</b>
+      <span>temperatura CPU</span><b id="t-temp">—</b>
+      <span>tryb mappera</span><b id="mode">—</b>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Symuluj gest (bez kamery)</h2>
+    <div class="chips" id="sim"></div>
+    <p class="muted">Publikuje to samo zdarzenie co kamera, na <code>gestmq/detector/gesture</code>.</p>
+  </section>
+  <section class="card wide">
+    <h2>Komendy i potwierdzenia</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>czas</th><th>urządzenie</th><th>akcja</th><th>ok</th>
+        <th>komenda → ack [ms]</th><th>klatka → ack [ms]</th><th>id</th></tr></thead>
+      <tbody id="acks"></tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <h2>Gesty</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>czas</th><th>gest</th><th>źródło</th><th>pewność</th></tr></thead>
+      <tbody id="gestures"></tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <h2>Ruch MQTT (gestmq/#)</h2>
+    <div id="log"></div>
+  </section>
+</div>
+<script src="mqtt.min.js"></script>
+<script>
+"use strict";
+// Broker: same host as this page, WebSocket port 9001; override with ?broker=host:port
+const brokerParam = new URLSearchParams(location.search).get("broker");
+const brokerUrl = "ws://" + (brokerParam || (location.hostname || "localhost") + ":9001");
+const GESTURES = ["Thumb_Up", "Thumb_Down", "Open_Palm", "Closed_Fist", "ILoveYou"];
+const run = Math.random().toString(16).slice(2, 8);
+let seq = 0;
+
+const $ = (id) => document.getElementById(id);
+const time = () => new Date().toLocaleTimeString("pl-PL");
+const services = {};
+
+function cell(text) {
+  const td = document.createElement("td");
+  td.textContent = text == null ? "—" : String(text);
+  return td;
+}
+
+function prependRow(tbodyId, values, keep = 15) {
+  const tr = document.createElement("tr");
+  values.forEach((v) => tr.appendChild(cell(v)));
+  const body = $(tbodyId);
+  body.prepend(tr);
+  while (body.rows.length > keep) body.deleteRow(-1);
+}
+
+function renderServices() {
+  const box = $("services");
+  box.textContent = "";
+  Object.keys(services).sort().forEach((name) => {
+    const chip = document.createElement("span");
+    chip.className = "chip " + (services[name] === "online" ? "on" : "off");
+    chip.textContent = name + ": " + services[name];
+    box.appendChild(chip);
+  });
+}
+
+function logMessage(topic, text, packet) {
+  const line = document.createElement("div");
+  const flags = "q" + packet.qos + (packet.retain ? " R" : "");
+  line.textContent = time() + "  " + topic + "  [" + flags + "]  " + text;
+  const log = $("log");
+  log.prepend(line);
+  while (log.childNodes.length > 60) log.removeChild(log.lastChild);
+}
+
+const client = mqtt.connect(brokerUrl, {
+  protocolVersion: 5,
+  clientId: "gestmq-dashboard-" + run,
+  reconnectPeriod: 2000,
+});
+
+client.on("connect", () => {
+  $("conn").className = "chip on";
+  $("conn").textContent = "połączony z " + brokerUrl;
+  client.subscribe("gestmq/#", { qos: 1 });
+});
+client.on("close", () => {
+  $("conn").className = "chip off";
+  $("conn").textContent = "rozłączony, ponawiam…";
+});
+
+client.on("message", (topic, payload, packet) => {
+  const text = payload.toString();
+  logMessage(topic, text, packet);
+  const parts = topic.split("/");  // gestmq/<client>/<kind>
+  const who = parts[1], kind = parts[2];
+
+  if (kind === "status") {
+    services[who] = text;
+    renderServices();
+    return;
+  }
+  let msg;
+  try { msg = JSON.parse(text); } catch (e) { return; }
+
+  if (topic === "gestmq/detector/telemetry") {
+    $("t-camera").textContent = msg.camera || "brak kamery";
+    $("t-fps").textContent = msg.fps != null ? msg.fps : "—";
+    $("t-infer").textContent = msg.infer_ms != null ? msg.infer_ms + " ms" : "—";
+    $("t-temp").textContent = msg.cpu_temp_c != null ? msg.cpu_temp_c + " °C" : "—";
+  } else if (topic === "gestmq/mapper/mode") {
+    $("mode").textContent = msg.mode;
+  } else if (topic === "gestmq/detector/gesture") {
+    prependRow("gestures", [time(), msg.gesture, msg.src, msg.score]);
+  } else if (topic === "gestmq/mapper/telemetry") {
+    prependRow("acks", [time(), msg.device, msg.action, msg.ok ? "tak" : "nie",
+                        msg.cmd_rtt_ms, msg.frame_to_ack_ms, msg.id]);
+  }
+});
+
+GESTURES.forEach((g) => {
+  const b = document.createElement("button");
+  b.textContent = g;
+  b.onclick = () => {
+    seq += 1;
+    const event = { v: 1, ts: Date.now(), src: "dashboard", run, seq, gesture: g, hand: null, score: 1 };
+    client.publish("gestmq/detector/gesture", JSON.stringify(event), { qos: 1 });
+  };
+  $("sim").appendChild(b);
+});
+</script>
+</body>
+</html>

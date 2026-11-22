@@ -1,7 +1,7 @@
 [Unit]
-Description=GestMQ gesture control (broker, detector, mapper)
+Description=GestMQ gesture control (broker, detector, mapper, dashboard)
 Documentation=https://github.com/mcvicz/GestMQ
-Wants=mosquitto.service gestmq-detector.service gestmq-mapper.service
+Wants=mosquitto.service gestmq-detector.service gestmq-mapper.service gestmq-dashboard.service
 After=mosquitto.service
 
 [Install]
