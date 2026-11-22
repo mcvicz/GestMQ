@@ -1,0 +1,8 @@
+[Unit]
+Description=GestMQ: check Wi-Fi 45 s after boot, fall back to the Pi's own AP
+
+[Timer]
+OnBootSec=45s
+
+[Install]
+WantedBy=timers.target

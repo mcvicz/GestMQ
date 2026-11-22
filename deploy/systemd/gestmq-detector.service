@@ -1,0 +1,23 @@
+[Unit]
+Description=GestMQ detector: camera to MQTT gesture events
+Documentation=https://github.com/mcvicz/GestMQ
+After=mosquitto.service
+PartOf=gestmq.target
+# never give up restarting: the camera may be plugged in later
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=gestmq
+Group=gestmq
+SupplementaryGroups=video
+WorkingDirectory=/opt/gestmq
+EnvironmentFile=/etc/gestmq/gestmq.env
+Environment=PYTHONUNBUFFERED=1 MPLCONFIGDIR=/tmp/matplotlib
+ExecStart=/opt/gestmq/.venv/bin/python -m gestmq.detector
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

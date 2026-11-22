@@ -1,0 +1,21 @@
+[Unit]
+Description=GestMQ mapper: gestures to device commands, ack tracking
+Documentation=https://github.com/mcvicz/GestMQ
+After=mosquitto.service
+PartOf=gestmq.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=gestmq
+Group=gestmq
+WorkingDirectory=/opt/gestmq
+EnvironmentFile=/etc/gestmq/gestmq.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/gestmq/.venv/bin/python -m gestmq.mapper
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

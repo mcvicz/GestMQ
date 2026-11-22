@@ -1,0 +1,8 @@
+[Unit]
+Description=GestMQ: start the Pi's own Wi-Fi (AP) when no known network is connected
+After=NetworkManager.service
+Requires=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gestmq-wifi-fallback
