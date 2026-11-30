@@ -13,7 +13,7 @@ AP_PASSWORD ?= gestmq-demo
 MODEL_URL = https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task
 MOSQUITTO ?= $(shell command -v mosquitto || echo /opt/homebrew/opt/mosquitto/sbin/mosquitto)
 
-.PHONY: setup test model requirements dev-broker dev-detector dev-mapper dev-laptop \
+.PHONY: setup test model requirements server-local dev-broker dev-detector dev-mapper dev-laptop \
         dev-dashboard dev-lab dev-led fake watch kit group groups replay record \
         deploy laptop dashboard lab ap status logs
 
@@ -33,6 +33,10 @@ models/gesture_recognizer.task:
 requirements:
 	uv export --frozen --no-dev --extra detector --no-emit-project -q -o deploy/requirements-pi.txt
 
+# whole stack on this laptop, open to the network (plan B, Windows VM tests)
+server-local: model
+	bash deploy/local-server.sh
+
 # --- local development (each in its own terminal) ---
 dev-broker:
 	$(MOSQUITTO) -c deploy/mosquitto/dev.conf -v
@@ -46,9 +50,9 @@ dev-mapper:
 dev-laptop:
 	uv run python -m gestmq.clients.laptop --host localhost
 
-dev-dashboard:
-	@echo "http://localhost:8080"
-	python3 -m http.server 8080 --bind 127.0.0.1 --directory dashboard
+dev-dashboard: kit
+	@echo "http://localhost:8080  (lab: /lab.html, kit: /kit/)"
+	GESTMQ_LAB_CONFIG=deploy/lab.json uv run python -m gestmq.web --bind 127.0.0.1 --kit dist/kit
 
 dev-lab:
 	GESTMQ_LAB_CONFIG=deploy/lab.json uv run python -m gestmq.lab

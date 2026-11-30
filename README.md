@@ -42,7 +42,7 @@ projektor ─HDMI─ laptop: lab.html, slajdy, klient demo
 ```
 
 Przebieg dla grupy:
-1. Pobiera zestaw z `http://<adres Pi>:8080/kit/`. Adres widać u góry `lab.html`. `gestlab.zip` wymaga Pythona 3.9+, a `gestlab-windows.zip` ma własnego Pythona (bez instalacji i bez uprawnień administratora).
+1. Na pulpicie komputera jest folder `gestlab` z zestawem grupy. Przygotowanie stanowiska to jedna komenda PowerShell ze strony `http://<adres Pi>:8080/kit/` (osobna dla każdej grupy). Zestaw ma już wpisany adres serwera (ten, z którego go pobrano) i numer grupy oraz własnego Pythona dla Windows, więc nic nie trzeba instalować ani mieć uprawnień administratora.
 2. Uzupełnia `main.py`:
    - **zadanie 1:** grupa, adres serwera, napis na kafelku;
    - **zadanie 2:** reakcja na gest MediaPipe;
@@ -61,8 +61,9 @@ Gesty grup, punkty i przerwa między punktami są w `/etc/gestmq/lab.json` (wzó
 | `make replay NAME=3_palce` | odtwarza nagraną dłoń w strumieniu (też przyciski w `lab.html`); plan B bez kamery |
 | `make record NAME=3_palce` | nagrywa prawdziwą dłoń z kamery do `lab/kit/probki/` |
 | `make kit` | buduje zestaw lokalnie do `dist/kit` |
+| `make server-local` | cały system na laptopie, dostępny z sieci: plan B bez Pi i serwer do testów na maszynach wirtualnych z Windows |
 
-Próbki w `lab/kit/probki` pochodzą na razie ze zdjęć przykładowych MediaPipe; `3_palce` jest syntetyczna (dorysowany palec). Warto je zastąpić nagraniami z prawdziwej kamery (`make record`). Rozwiązanie wzorcowe jest w `lab/rozwiazanie/` i nie trafia do zestawu.
+Próbki w `lab/kit/probki` pochodzą ze zdjęć przykładowych MediaPipe, `3_palce` z kamery laptopa, a `Szczypanie` jest syntetyczna. Docelowo nagrywamy je kamerą Pi (`make record NAME=...`). Rozwiązanie wzorcowe jest w `lab/rozwiazanie/` i nie trafia do zestawu.
 
 LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 6, 13, 19 (fizyczne 29, 31, 33, 35), masa na pinie 39. Bez diod `gestmq-led` tylko loguje, a `lab.html` pokazuje wirtualne diody.
 
@@ -70,6 +71,8 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 
 - [01 — koncepcja: sprzęt i architektura](docs/01-koncepcja-sprzet-i-architektura.pdf)
 - [02 — plan MVP: protokoły, checkpointy, harmonogram](docs/02-plan-mvp.pdf)
+- [03 — instrukcja laboratoryjna dla studentów](docs/03-instrukcja-laboratoryjna.pdf) (jest też w zestawie jako `instrukcja.pdf`)
+- [04 — plan przeprowadzenia zajęć: przygotowania, przebieg, plan B](docs/04-plan-przeprowadzenia-zajec.pdf)
 
 ## Struktura
 
@@ -81,6 +84,7 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 | `gestmq/hand.py`, `gestmq/reference.py` | geometria dłoni (też w zestawie studentów), wzorcowe liczenie palców |
 | `gestmq/clients/laptop.py` | komendy na klawisze: slajdy, pauza, głośność |
 | `gestmq/clients/led.py` | diody grup na GPIO (bez GPIO tylko log) |
+| `gestmq/web.py` | strona na porcie 8080: dashboard, widok laba, zestaw z wpisanym adresem i grupą |
 | `gestmq/protocol.py` | topici, QoS, format wiadomości v1 |
 | `gestmq/mqttio.py` | połączenie MQTT 5: Last Will, status, ponowne łączenie |
 | `gestmq/tools/` | sztuczne gesty, budowa zestawu, nagrywanie próbek |

@@ -178,7 +178,10 @@ function onHand(msg, bytes) {
   const now = performance.now();
   state.stream.push({ t: now, n: bytes });
   state.stream = state.stream.filter((s) => now - s.t < 2000);
-  if (!msg.lm) { state.hand = null; $("gesture").textContent = "—"; $("count").textContent = "—"; return; }
+  if (!msg.lm) {
+    state.hand = null; $("gesture").textContent = "—"; $("count").textContent = "—"; $("pinch").style.width = "0";
+    return;
+  }
   state.hand = msg; state.handAt = now;
   $("gesture").textContent = msg.gesture && msg.gesture !== "None" ? msg.gesture : "—";
   const up = fingersUp(msg);

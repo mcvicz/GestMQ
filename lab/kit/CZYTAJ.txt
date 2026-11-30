@@ -10,19 +10,18 @@ na projektorze.
 
 START
 -----
-1. Rozpakujcie zestaw i otwórzcie main.py w dowolnym edytorze
-   (IDLE, VS Code, Notatnik).
-2. Uruchomienie:
-     Windows:        dwuklik w uruchom.bat
-     Linux / macOS:  python3 main.py
-   Zatrzymanie: Ctrl+C (wtedy program sam wyśle "offline").
-3. Test bez sieci i kamery, na nagranych dłoniach z folderu probki/:
-     Windows:        test.bat
-     Linux / macOS:  python3 main.py --test
+Pełna instrukcja z rysunkami: instrukcja.pdf. W skrócie:
 
-Potrzebny jest Python 3.9 lub nowszy. Biblioteka MQTT (paho-mqtt) jest już
-w zestawie, nic nie trzeba instalować. Zestaw "dla Windows" ma też własnego
-Pythona w folderze python\.
+1. przyklad.bat     przykład z rozwiązaniem (szczypanie); zacznijcie od niego
+2. main.py          wasz program; otwórzcie w Notatniku (prawy przycisk,
+                    "Otwórz za pomocą") albo w IDLE / VS Code
+3. uruchom.bat      uruchamia main.py; zatrzymanie: Ctrl+C
+4. test.bat         test bez sieci i kamery, na nagranych dłoniach z probki/
+5. podglad.bat      podgląd ruchu MQTT
+
+GROUP i SERVER w main.py są już wpisane (zestaw pobrany z serwera ma je
+w środku). Python jest w folderze python\, nic nie trzeba instalować.
+Na Linuksie i macOS: python3 main.py (potrzebny Python 3.9+).
 
 
 ZADANIA
@@ -30,9 +29,10 @@ ZADANIA
 Adres serwera, numer waszej grupy i wasze gesty są na projektorze.
 
 Zadanie 1 (1 pkt): połączenie
-  W main.py ustawcie GROUP, SERVER oraz TEXT, EMOJI, COLOR i uruchomcie
-  program. Kafelek grupy na projektorze zmieni się na "online", a serwer
-  odpowie powitaniem z waszymi zadaniami.
+  W main.py sprawdźcie GROUP i SERVER (mają zgadzać się z projektorem),
+  wpiszcie TEXT, EMOJI, COLOR i uruchomcie program. Kafelek grupy na
+  projektorze zmieni się na "online", a serwer odpowie powitaniem
+  z waszymi zadaniami.
 
 Zadanie 2 (1 pkt za każde trafienie): gotowy gest MediaPipe
   Uzupełnijcie funkcję nasz_gest(hand): ma zwracać True, gdy hand.gesture
@@ -103,8 +103,10 @@ GDY COŚ NIE DZIAŁA
 "Nie mogę połączyć się z ..."  Sprawdźcie SERVER w main.py (adres
     z projektora, bez http://) i czy komputer jest w sieci sali.
 "Na serwerze nie ma grupy ..."  GROUP ma być g1, g2, g3 albo g4.
-Okno od razu się zamyka / brak Pythona  Pobierzcie zestaw dla Windows
-    (z własnym Pythonem) ze strony serwera.
+Okno od razu się zamyka  Przeczytajcie błąd nad "Naciśnij dowolny klawisz".
+Brak folderu gestlab  Pobierzcie zestaw grupy ze strony
+    http://ADRES_SERWERA:8080/kit/ i rozpakujcie na pulpit.
+Windows ostrzega przed plikiem .bat  "Więcej informacji", "Uruchom mimo to".
 "brak dłoni" w linii stanu  Dłoń musi być w kadrze kamery przy serwerze.
 "serwer nie zna tej klatki"  Zgłoszenie dotarło za późno; spróbujcie
     jeszcze raz.

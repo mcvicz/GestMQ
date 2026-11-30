@@ -345,4 +345,65 @@ class Lab:
         sys.stdout.flush()
 
 
-__all__ = ["Lab", "Hand", "fingers_pl"]
+def watch(server: str, callback: Callable[[Optional[Hand]], Any], port: int = 1883,
+          per_second: float = 4.0) -> None:
+    """Wywołuje callback(hand) dla klatek ze strumienia dłoni; hand to None, gdy nie ma dłoni.
+
+    Najwyżej per_second razy na sekundę (kamera wysyła ok. 15 klatek, reszta
+    jest pomijana, żeby dało się czytać wydruk). Nic nie wysyła do serwera.
+    Bez połączenia z serwerem albo z --test pokazuje nagrane dłonie z probki/.
+    """
+    if "--test" in sys.argv[1:]:
+        _replay_samples(callback, per_second)
+        return
+    last = [0.0]
+
+    def on_message(client, userdata, message):
+        now = time.monotonic()
+        if now - last[0] < 1.0 / per_second:
+            return
+        last[0] = now
+        msg = Lab._decode(message.payload)
+        if msg is not None:
+            _safe_call(callback, Hand.from_message(msg))
+
+    client = mqtt.Client(CallbackAPIVersion.VERSION2, client_id="gestlab-watch-" + secrets.token_hex(3),
+                         protocol=mqtt.MQTTv5)
+    client.on_message = on_message
+    client.on_connect = lambda c, u, f, rc, p: c.subscribe("gestmq/detector/hand", 0)
+    try:
+        client.connect(server, port, keepalive=10)
+    except OSError as exc:
+        print("Nie mogę połączyć się z %s:%d (%s)." % (server, port, exc))
+        print("Pokazuję nagrane dłonie z folderu probki/.\n")
+        _replay_samples(callback, per_second)
+        return
+    print("Połączono z %s:%d, czekam na dłoń przed kamerą. Zatrzymanie: Ctrl+C." % (server, port))
+    try:
+        client.loop_forever()
+    except KeyboardInterrupt:
+        client.disconnect()
+
+
+def _replay_samples(callback: Callable[[Optional[Hand]], Any], per_second: float) -> None:
+    folder = os.path.join(HERE, "probki")
+    for name in sorted(f for f in os.listdir(folder) if f.endswith(".jsonl")):
+        print("--- nagranie: %s" % name[:-6])
+        with open(os.path.join(folder, name), encoding="utf-8") as f:
+            lines = [line for line in f if line.strip()][:5]
+        for n, line in enumerate(lines, start=1):
+            msg = json.loads(line)
+            msg["frame"] = n
+            _safe_call(callback, Hand.from_message(msg))
+            time.sleep(1.0 / per_second)
+
+
+def _safe_call(callback: Callable[[Optional[Hand]], Any], hand: Optional[Hand]) -> None:
+    try:
+        callback(hand)
+    except Exception:
+        print("Błąd w waszej funkcji:")
+        traceback.print_exc(limit=3)
+
+
+__all__ = ["Lab", "Hand", "fingers_pl", "watch"]

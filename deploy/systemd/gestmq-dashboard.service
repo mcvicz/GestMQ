@@ -1,15 +1,18 @@
 [Unit]
-Description=GestMQ dashboard: static page on port 8080 (talks to the broker over WebSocket 9001)
+Description=GestMQ web: dashboard, lab view and the student kit on port 8080
 Documentation=https://github.com/mcvicz/GestMQ
 After=mosquitto.service
 PartOf=gestmq.target
 StartLimitIntervalSec=0
 
 [Service]
+WorkingDirectory=/opt/gestmq
+EnvironmentFile=/etc/gestmq/gestmq.env
+Environment=PYTHONUNBUFFERED=1
 Type=simple
 User=gestmq
 Group=gestmq
-ExecStart=/usr/bin/python3 -m http.server 8080 --bind 0.0.0.0 --directory /opt/gestmq/dashboard
+ExecStart=/opt/gestmq/.venv/bin/python -m gestmq.web --bind 0.0.0.0 --port 8080
 Restart=on-failure
 RestartSec=2
 NoNewPrivileges=yes

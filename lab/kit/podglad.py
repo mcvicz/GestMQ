@@ -14,7 +14,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paho.mqtt.client as mqtt  # noqa: E402
 from paho.mqtt.enums import CallbackAPIVersion  # noqa: E402
 
-SERVER = sys.argv[1] if len(sys.argv) > 1 else "10.42.0.1"
+SERVER = "10.42.0.1"  # adres serwera; można też podać go jako argument
+if len(sys.argv) > 1:
+    SERVER = sys.argv[1]
 TOPIC = "gestmq/#"  # wszystko poza strumieniem dłoni (patrz niżej)
 SKIP_HAND = True  # strumień dłoni to ok. 15 wiadomości na sekundę
 

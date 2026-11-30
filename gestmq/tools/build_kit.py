@@ -8,6 +8,9 @@ gestlab.zip          lab/kit + gestmq/hand.py + paho-mqtt (pure Python, copied
 gestlab-windows.zip  the same plus an embeddable Python in python/, for lab
                      PCs without Python: unzip and double-click uruchom.bat,
                      no installer, no admin rights
+base/*.zip           the same zips without the files that name the server and
+                     the group (TEMPLATED); gestmq.web appends those, filled
+                     in, to each download
 
 The kit needs only Python 3.9+ and no network access besides the broker.
 """
@@ -26,6 +29,20 @@ ROOT = Path(__file__).resolve().parents[2]
 KIT = ROOT / "lab" / "kit"
 TOP = "gestlab"  # folder inside the zip
 CRLF = {".bat", ".txt"}  # Windows Notepad and cmd.exe prefer CRLF
+TEMPLATED = ("main.py", "przyklad.py", "podglad.py")  # carry SERVER (and GROUP)
+DEFAULT_SERVER = "10.42.0.1"
+DEFAULT_GROUP = "g1"
+ZIPS = ("gestlab.zip", "gestlab-windows.zip")
+
+
+def personalize(name: str, data: bytes, server: str | None = None, group: str | None = None) -> bytes:
+    """A templated kit file with the server address (and, in main.py, the group) filled in."""
+    text = data.decode("utf-8")
+    if server:
+        text = text.replace(f'SERVER = "{DEFAULT_SERVER}"', f'SERVER = "{server}"', 1)
+    if group and name == "main.py":
+        text = text.replace(f'GROUP = "{DEFAULT_GROUP}"', f'GROUP = "{group}"', 1)
+    return text.encode("utf-8")
 
 
 def kit_files(lab_config: Path) -> list[tuple[str, bytes]]:
@@ -72,13 +89,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--lab-config", type=Path, default=ROOT / "deploy" / "lab.json")
     args = parser.parse_args(argv)
 
-    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "base").mkdir(parents=True, exist_ok=True)
     files = kit_files(args.lab_config)
-    write_zip(args.out / "gestlab.zip", files)
-    built = ["gestlab.zip"]
-    if args.python_embed and args.python_embed.is_file():
-        write_zip(args.out / "gestlab-windows.zip", files, args.python_embed)
-        built.append("gestlab-windows.zip")
+    base = [(name, data) for name, data in files if name not in TEMPLATED]
+    embed = args.python_embed if args.python_embed and args.python_embed.is_file() else None
+    built = []
+    for zip_name, python in (("gestlab.zip", None), ("gestlab-windows.zip", embed)):
+        if zip_name.endswith("-windows.zip") and python is None:
+            continue
+        write_zip(args.out / zip_name, files, python)
+        write_zip(args.out / "base" / zip_name, base, python)
+        built.append(zip_name)
+    manual = KIT / "instrukcja.pdf"
+    if manual.is_file():
+        (args.out / "instrukcja.pdf").write_bytes(manual.read_bytes())
     for name in built:
         print(f"{args.out / name}: {(args.out / name).stat().st_size // 1024} KB")
     return 0
