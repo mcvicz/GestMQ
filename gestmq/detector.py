@@ -5,6 +5,10 @@ through OpenCV) and on a laptop with a built-in camera for development:
 
     python -m gestmq.detector
 
+Besides debounced gesture events it streams the hand landmarks of every frame
+(``gestmq/detector/hand``, QoS 0, at most GESTMQ_HAND_HZ messages/s) for the
+lab groups and the dashboard.
+
 Without a camera the service keeps running, reports ``camera: null`` in its
 telemetry and retries every few seconds, so plugging a camera in is enough.
 """
@@ -44,6 +48,7 @@ class DetectorSettings:
     stable_frames: int
     cooldown_s: float
     telemetry_s: float
+    hand_hz: float  # landmark stream rate limit
     preview: bool  # OpenCV window with the current label, for development
 
     @classmethod
@@ -57,6 +62,7 @@ class DetectorSettings:
             stable_frames=int(env("STABLE_FRAMES", "5")),
             cooldown_s=float(env("COOLDOWN_S", "1.0")),
             telemetry_s=float(env("TELEMETRY_S", "5")),
+            hand_hz=float(env("HAND_HZ", "15")),
             preview=env("PREVIEW", "0") == "1",
         )
 
@@ -145,6 +151,13 @@ def top_gesture(result, min_score: float) -> tuple[str, float, str | None]:
     return best.category_name or NO_GESTURE, best.score, hand
 
 
+def landmarks(result) -> list[list[float]] | None:
+    """21 [x, y, z] points of the first hand, rounded for the wire; None without a hand."""
+    if not result.hand_landmarks:
+        return None
+    return [[round(p.x, 4), round(p.y, 4), round(p.z, 4)] for p in result.hand_landmarks[0]]
+
+
 def cpu_temp_c() -> float | None:
     try:
         return round(int(Path("/sys/class/thermal/thermal_zone0/temp").read_text()) / 1000, 1)
@@ -176,6 +189,7 @@ def main() -> int:
     log.info("run %s", run)
 
     camera = None
+    frame_no, last_hand_s, had_hand = 0, float("-inf"), False
     start_ms = time.monotonic_ns() // 1_000_000
     last_ts_ms = -1
     failures = 0
@@ -217,7 +231,31 @@ def main() -> int:
             frames += 1
 
             label, score, hand = top_gesture(result, cfg.min_score)
-            fired = debouncer.update(label, mono_ns / 1e9)
+            now_s = mono_ns / 1e9
+
+            # landmark stream: every frame with a hand (rate limited), and a
+            # "no hand" message when it disappears, then once per second
+            points = landmarks(result)
+            interval = 1.0 / cfg.hand_hz if points is not None else 1.0
+            if now_s - last_hand_s >= interval or (points is None and had_hand):
+                frame_no += 1
+                last_hand_s, had_hand = now_s, points is not None
+                height, width = frame.shape[:2]
+                payload = protocol.encode(
+                    "detector",
+                    run=run,
+                    frame=frame_no,
+                    mono_ns=mono_ns,
+                    w=width,
+                    h=height,
+                    hand=hand,
+                    gesture=label if points is not None else None,
+                    score=round(score, 2),
+                    lm=points,
+                )
+                service.publish(protocol.HAND, payload, protocol.QOS_STREAM)
+
+            fired = debouncer.update(label, now_s)
             if fired:
                 seq += 1
                 payload = protocol.encode(

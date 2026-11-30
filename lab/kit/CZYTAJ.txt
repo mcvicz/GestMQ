@@ -1,0 +1,111 @@
+LABORATORIUM GESTMQ: STEROWANIE GESTAMI PRZEZ MQTT
+==================================================
+
+Kamera przy Raspberry Pi rozpoznaje dłoń i ok. 15 razy na sekundę wysyła
+przez broker MQTT 21 punktów dłoni. Wasz program (main.py) je odbiera, sam
+rozpoznaje gest waszej grupy i zgłasza go serwerowi. Serwer sprawdza
+zgłoszenie po swojej stronie, odpowiada wam i przyznaje punkty. Wynik widać
+na projektorze.
+
+
+START
+-----
+1. Rozpakujcie zestaw i otwórzcie main.py w dowolnym edytorze
+   (IDLE, VS Code, Notatnik).
+2. Uruchomienie:
+     Windows:        dwuklik w uruchom.bat
+     Linux / macOS:  python3 main.py
+   Zatrzymanie: Ctrl+C (wtedy program sam wyśle "offline").
+3. Test bez sieci i kamery, na nagranych dłoniach z folderu probki/:
+     Windows:        test.bat
+     Linux / macOS:  python3 main.py --test
+
+Potrzebny jest Python 3.9 lub nowszy. Biblioteka MQTT (paho-mqtt) jest już
+w zestawie, nic nie trzeba instalować. Zestaw "dla Windows" ma też własnego
+Pythona w folderze python\.
+
+
+ZADANIA
+-------
+Adres serwera, numer waszej grupy i wasze gesty są na projektorze.
+
+Zadanie 1 (1 pkt): połączenie
+  W main.py ustawcie GROUP, SERVER oraz TEXT, EMOJI, COLOR i uruchomcie
+  program. Kafelek grupy na projektorze zmieni się na "online", a serwer
+  odpowie powitaniem z waszymi zadaniami.
+
+Zadanie 2 (1 pkt za każde trafienie): gotowy gest MediaPipe
+  Uzupełnijcie funkcję nasz_gest(hand): ma zwracać True, gdy hand.gesture
+  to wasz gest (np. "Thumb_Up"). Pokażcie go do kamery. Program wyśle
+  zgłoszenie, gdy funkcja zwróci True przez 3 klatki z rzędu.
+
+Zadanie 3 (2 pkt za każde trafienie): własne rozpoznawanie
+  Uzupełnijcie funkcję ile_palcow(hand): ma liczyć wyprostowane palce
+  z 21 punktów dłoni. Gdy wyjdzie wasza liczba, program wyśle zgłoszenie,
+  a serwer porówna je ze swoim liczeniem. Najpierw sprawdźcie się
+  offline (test.bat): kolumna "zad.3" powinna zgadzać się z "prawdziwa
+  liczba". Kciuk jest najtrudniejszy, zostawcie go na koniec.
+
+Punkt za to samo zadanie można dostać najwyżej co 2 sekundy.
+Złe zgłoszenie nie odejmuje punktów, a serwer napisze, co widział.
+
+
+DŁOŃ: 21 PUNKTÓW (rysunek: dlon.png)
+----------------------------------------
+    0           nadgarstek
+    1  2  3  4  kciuk:      CMC, MCP, IP, TIP (czubek)
+    5  6  7  8  wskazujący: MCP (nasada), PIP, DIP, TIP (czubek)
+    9 10 11 12  środkowy
+   13 14 15 16  serdeczny
+   17 18 19 20  mały
+
+  hand.joints("index")   -> (5, 6, 7, 8)
+  hand.distance(a, b)    -> odległość punktów a i b w pikselach
+  hand.point(i)          -> (x, y) w pikselach; y rośnie w DÓŁ
+  hand.palm_size()       -> nadgarstek do nasady środkowego palca
+  hand.gesture, hand.score, hand.side ("Left" / "Right")
+
+Odległości działają niezależnie od tego, czy dłoń jest pionowo, bokiem czy
+do góry nogami. Porównywanie samych współrzędnych y działa tylko dla dłoni
+ustawionej pionowo. Obraz z kamery jest odbity jak w lusterku.
+
+
+CO SIĘ DZIEJE W SIECI
+---------------------
+  gestmq/detector/hand    QoS 0     kamera -> wy, ok. 15 klatek na sekundę
+  gestmq/<grupa>/claim    QoS 1     wy -> serwer: "w klatce 1234 jest nasz gest"
+  gestmq/<grupa>/result   QoS 1     serwer -> wy: OK albo dlaczego nie
+  gestmq/<grupa>/status   retained  "online"; "offline" wysyła broker (Last Will)
+  gestmq/lab/info         retained  adresy serwera i zadania grup
+  gestmq/lab/scores       retained  punkty, które widać na projektorze
+
+Szczegóły są opisane na początku gestlab.py.
+
+
+ZADANIA DODATKOWE (dla szybkich)
+--------------------------------
+a) Podgląd ruchu: podglad.bat (albo python3 podglad.py ADRES). Zobaczcie
+   własne zgłoszenia i odpowiedzi serwera. Zmieńcie TOPIC na
+   "gestmq/+/result" i "gestmq/lab/#". Co oznaczają + i #?
+b) Last Will: zatrzymajcie program raz przez Ctrl+C, a raz zamykając okno
+   (albo wyjmując kabel sieciowy). Kiedy kafelek robi się "offline"
+   i kto wtedy wysyła tę wiadomość?
+c) Opóźnienie: serwer podaje czas od klatki z kamery do waszego zgłoszenia,
+   a program czas od zgłoszenia do odpowiedzi. Gdzie ginie najwięcej czasu?
+   Zmieńcie STABLE_FRAMES w gestlab.py i sprawdźcie ponownie.
+d) Szczypanie: hand.pinch() to odległość kciuka od palca wskazującego.
+   Wymyślcie gest, którego MediaPipe nie zna (np. "OK" albo "rock"),
+   i rozpoznajcie go z punktów.
+
+
+GDY COŚ NIE DZIAŁA
+------------------
+"Nie mogę połączyć się z ..."  Sprawdźcie SERVER w main.py (adres
+    z projektora, bez http://) i czy komputer jest w sieci sali.
+"Na serwerze nie ma grupy ..."  GROUP ma być g1, g2, g3 albo g4.
+Okno od razu się zamyka / brak Pythona  Pobierzcie zestaw dla Windows
+    (z własnym Pythonem) ze strony serwera.
+"brak dłoni" w linii stanu  Dłoń musi być w kadrze kamery przy serwerze.
+"serwer nie zna tej klatki"  Zgłoszenie dotarło za późno; spróbujcie
+    jeszcze raz.
+Błąd w waszej funkcji  Program pokaże linię z błędem i działa dalej.

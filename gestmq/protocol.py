@@ -16,6 +16,12 @@ measure frame-to-ack latency. Commands carry ``id`` and every ack repeats it.
 
 QoS 1 delivers at least once, so receivers drop duplicates by those keys
 instead of paying for QoS 2's four-packet handshake.
+
+The hand stream (``gestmq/detector/hand``, QoS 0, up to ~15 messages/s) carries
+the 21 landmarks of every processed frame plus ``run`` and ``frame``; a lost
+frame is replaced by the next one. Lab groups refer to a frame by
+``(frame_run, frame)`` when they claim a gesture, and the lab server checks the
+claim against its own copy of that frame.
 """
 
 from __future__ import annotations
@@ -35,6 +41,7 @@ ROOT = "gestmq"
 QOS_EVENT = 1  # gestures, commands, acks
 QOS_STATUS = 1  # retained online/offline, also used for the Last Will
 QOS_TELEMETRY = 0  # periodic samples; a lost one is replaced by the next
+QOS_STREAM = 0  # hand landmarks: frequent, only the newest frame matters
 
 COMMAND_EXPIRY_S = 5  # MQTT 5 Message Expiry: a stale "next slide" is useless
 ACK_TIMEOUT_S = 10  # mapper forgets commands that were never acknowledged
@@ -45,10 +52,17 @@ def topic(client: str, kind: str) -> str:
 
 
 GESTURE = topic("detector", "gesture")
+HAND = topic("detector", "hand")
 DETECTOR_TELEMETRY = topic("detector", "telemetry")
 MAPPER_MODE = topic("mapper", "mode")
+MAPPER_CONTROL = topic("mapper", "control")  # {"mode": "..."} from the dashboard
 MAPPER_TELEMETRY = topic("mapper", "telemetry")
 ALL_ACKS = topic("+", "ack")
+
+LAB_INFO = topic("lab", "info")  # retained: server addresses, groups and their tasks
+LAB_SCORES = topic("lab", "scores")  # retained scoreboard
+LAB_CONTROL = topic("lab", "control")  # {"action": "reset" | "replay", ...} from the dashboard
+ALL_CLAIMS = topic("+", "claim")
 
 
 def status_topic(client: str) -> str:
@@ -61,6 +75,14 @@ def cmd_topic(device: str) -> str:
 
 def ack_topic(device: str) -> str:
     return topic(device, "ack")
+
+
+def claim_topic(group: str) -> str:
+    return topic(group, "claim")
+
+
+def result_topic(group: str) -> str:
+    return topic(group, "result")
 
 
 def new_run_id() -> str:

@@ -1,0 +1,22 @@
+[Unit]
+Description=GestMQ LED client: one LED per lab group on GPIO (logs only without GPIO)
+Documentation=https://github.com/mcvicz/GestMQ
+After=mosquitto.service
+PartOf=gestmq.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=gestmq
+Group=gestmq
+WorkingDirectory=/opt/gestmq
+EnvironmentFile=/etc/gestmq/gestmq.env
+# lgpio (gpiozero's backend on the Pi 5) writes notify files into LG_WD
+Environment=PYTHONUNBUFFERED=1 LG_WD=/tmp
+ExecStart=/opt/gestmq/.venv/bin/python -m gestmq.clients.led
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

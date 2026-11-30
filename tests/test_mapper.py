@@ -77,3 +77,30 @@ def test_unacknowledged_commands_expire():
     assert mapper.expire(now_ns=1_000_000_000) == []
     assert mapper.expire(now_ns=(protocol.ACK_TIMEOUT_S + 1) * 1_000_000_000) == ["m1-1"]
     assert mapper.pending == {}
+
+
+def test_default_modes_cycle_slides_and_media_but_not_lab():
+    from gestmq.mapper import MODES as REAL_MODES
+
+    mapper = Mapper("m1", REAL_MODES)
+    assert mapper.mode == "slides"
+    [out] = mapper.on_gesture(gesture(1, MODE_SWITCH), 0)
+    assert protocol.decode(out.payload)["mode"] == "media"
+    [cmd] = mapper.on_gesture(gesture(2, "Open_Palm"), 0)
+    assert protocol.decode(cmd.payload)["action"] == "play_pause"
+    [out] = mapper.on_gesture(gesture(3, MODE_SWITCH), 0)
+    assert protocol.decode(out.payload)["mode"] == "slides"
+
+
+def test_lab_mode_is_quiet_and_only_left_from_control():
+    from gestmq.mapper import MODES as REAL_MODES
+
+    mapper = Mapper("m1", REAL_MODES)
+    [out] = mapper.set_mode("lab")
+    assert out.retain and protocol.decode(out.payload)["mode"] == "lab"
+    assert mapper.on_gesture(gesture(1, "Thumb_Up"), 0) == []
+    assert mapper.on_gesture(gesture(2, MODE_SWITCH), 0) == []  # a student's ILoveYou changes nothing
+    assert mapper.set_mode("nonsense") == []
+    mapper.set_mode("slides")
+    [cmd] = mapper.on_gesture(gesture(3, "Thumb_Up"), 0)
+    assert cmd.topic == "gestmq/laptop/cmd"

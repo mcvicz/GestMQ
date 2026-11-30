@@ -2,6 +2,8 @@
 
 Sterowanie gestami na Raspberry Pi 5: kamera rozpoznaje gest dłoni (MediaPipe), a zdarzenia trafiają przez broker MQTT (Mosquitto) do urządzeń, które na nie reagują. Działa offline, w sieci Wi-Fi wystawionej przez Pi.
 
+Projekt jest prowadzony jako zajęcia: wykład, demo i laboratorium, w którym 4 grupy studentów piszą własne rozpoznawanie gestów jako klienci MQTT ([niżej](#laboratorium-dla-studentów)).
+
 ## Start na Raspberry Pi: jedna komenda
 
 1. Raspberry Pi Imager: **Raspberry Pi OS Lite 64-bit**, hostname `gestmq`, użytkownik, klucz SSH, domowe Wi-Fi (internet jest potrzebny tylko przy pierwszej instalacji).
@@ -16,14 +18,53 @@ Sterowanie gestami na Raspberry Pi 5: kamera rozpoznaje gest dłoni (MediaPipe),
    make deploy
    ```
    Kopiuje kod, instaluje Mosquitto, Pythona z zależnościami i model, zakłada unity systemd i profil sieci `GestMQ`, po czym wszystko uruchamia. Pierwszy raz trwa kilka minut (pobiera ok. 150 MB), kolejne razy kilkanaście sekund. Na końcu wypisuje adresy.
-4. Otwórz **http://gestmq.local:8080**. Dashboard pokazuje status usług, kamerę, FPS, gesty i potwierdzenia. Przyciski „Symuluj gest” działają także bez kamery.
+4. Otwórz **http://gestmq.local:8080**. Dashboard pokazuje status usług, kamerę, FPS, gesty i potwierdzenia. Przyciski „Symuluj gest” działają także bez kamery. Widok na projektor: **http://gestmq.local:8080/lab.html**.
 5. Na laptopie: `make laptop`. Gest (albo przycisk na dashboardzie) przełącza slajd, a dashboard pokazuje czas komendy i czas od klatki do potwierdzenia.
 
 Kamera wykrywa się sama: najpierw moduł CSI (picamera2), potem kamera USB. Bez kamery detektor działa dalej, dashboard pokazuje „brak kamery”, a podłączenie kamery wystarczy, żeby ruszyła.
 
+Moduł kamery od Raspberry Pi 4 działa z Pi 5, ale potrzebuje innej taśmy: Pi 5 ma mniejsze, 22-pinowe złącze (taśma „Raspberry Pi 5 camera cable”, 22 na 15 pinów). Cały projekt działa też na Raspberry Pi 4 z 64-bitowym systemem; MediaPipe jest tam około dwa razy wolniejsze, co nadal wystarcza. Sprawdzenie kamery na Pi: `rpicam-hello --list-cameras`.
+
 W sali, bez domowego Wi-Fi: 45 s po starcie Pi włącza własną sieć **GestMQ** (hasło `gestmq-demo`, zmiana: `make ap AP_PASSWORD=...`). Laptop łączy się do niej, dashboard jest pod http://10.42.0.1:8080, a klient laptopa: `make laptop BROKER=10.42.0.1`.
 
 Sprawdzone na Debian Trixie arm64 w kontenerze (bez systemd i bez kamery): instalacja, broker, detector bez kamery, mapper, klient laptopa, dashboard. Na prawdziwym Raspberry Pi jeszcze nie testowaliśmy.
+
+## Laboratorium dla studentów
+
+Układ w sali: Pi z kamerą jest serwerem i łączy się kablem z siecią sali, w której są komputery grup. Laptop prowadzącego łączy się z Wi-Fi `GestMQ` z Pi (po 45 s od startu Pi bez znanej sieci Wi-Fi) i pokazuje na projektorze widok laba. Laptop nie wchodzi do sieci uczelni, a wykład i demo działają nawet bez sieci sali.
+
+```
+projektor ─HDMI─ laptop: lab.html, slajdy, klient demo
+                    │ Wi-Fi „GestMQ” (10.42.0.1)
+              Raspberry Pi: Mosquitto, kamera, detektor, mapper, serwer laba, LED-y
+                    │ Ethernet (DHCP sali)
+              komputery grup g1–g4: main.py z zestawu
+```
+
+Przebieg dla grupy:
+1. Pobiera zestaw z `http://<adres Pi>:8080/kit/`. Adres widać u góry `lab.html`. `gestlab.zip` wymaga Pythona 3.9+, a `gestlab-windows.zip` ma własnego Pythona (bez instalacji i bez uprawnień administratora).
+2. Uzupełnia `main.py`:
+   - **zadanie 1:** grupa, adres serwera, napis na kafelku;
+   - **zadanie 2:** reakcja na gest MediaPipe;
+   - **zadanie 3:** liczenie palców z 21 punktów dłoni.
+
+   `main.py --test` sprawdza funkcje offline, na nagranych dłoniach.
+3. Program grupy odbiera strumień `gestmq/detector/hand` i wysyła zgłoszenie `gestmq/<grupa>/claim` z numerem klatki. Serwer laba (`gestmq/lab.py`) sprawdza tę klatkę u siebie (`gestmq/reference.py`) i odpowiada na `gestmq/<grupa>/result`. Dolicza punkty i mruga diodą grupy.
+
+Gesty grup, punkty i przerwa między punktami są w `/etc/gestmq/lab.json` (wzór: `deploy/lab.json`). Po zmianie: `sudo systemctl restart gestmq-lab`, a zestaw przebuduje się przy następnym `make deploy`.
+
+| Komenda (na laptopie) | Co robi |
+| --- | --- |
+| `make lab` | otwiera widok na projektor |
+| `make groups BROKER=gestmq.local` | 4 grupy z rozwiązaniem wzorcowym naraz (próba bez studentów) |
+| `make group G=g3 BROKER=...` | jedna grupa z rozwiązaniem wzorcowym |
+| `make replay NAME=3_palce` | odtwarza nagraną dłoń w strumieniu (też przyciski w `lab.html`); plan B bez kamery |
+| `make record NAME=3_palce` | nagrywa prawdziwą dłoń z kamery do `lab/kit/probki/` |
+| `make kit` | buduje zestaw lokalnie do `dist/kit` |
+
+Próbki w `lab/kit/probki` pochodzą na razie ze zdjęć przykładowych MediaPipe; `3_palce` jest syntetyczna (dorysowany palec). Warto je zastąpić nagraniami z prawdziwej kamery (`make record`). Rozwiązanie wzorcowe jest w `lab/rozwiazanie/` i nie trafia do zestawu.
+
+LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 6, 13, 19 (fizyczne 29, 31, 33, 35), masa na pinie 39. Bez diod `gestmq-led` tylko loguje, a `lab.html` pokazuje wirtualne diody.
 
 ## Dokumenty
 
@@ -34,14 +75,19 @@ Sprawdzone na Debian Trixie arm64 w kontenerze (bez systemd i bez kamery): insta
 
 | Ścieżka | Co robi |
 | --- | --- |
-| `gestmq/detector.py` | kamera + MediaPipe, publikuje `gestmq/detector/gesture` i telemetrię |
-| `gestmq/mapper.py` | gest na komendę, śledzi potwierdzenia, mierzy opóźnienia |
-| `gestmq/clients/laptop.py` | komendy na strzałki (slajdy), odsyła potwierdzenie |
+| `gestmq/detector.py` | kamera + MediaPipe, publikuje gesty, strumień punktów dłoni i telemetrię |
+| `gestmq/mapper.py` | gest na komendę (tryby: wykład, media, lab), potwierdzenia, opóźnienia |
+| `gestmq/lab.py` | serwer laba: sprawdza zgłoszenia grup, punkty, LED-y, odtwarzanie próbek |
+| `gestmq/hand.py`, `gestmq/reference.py` | geometria dłoni (też w zestawie studentów), wzorcowe liczenie palców |
+| `gestmq/clients/laptop.py` | komendy na klawisze: slajdy, pauza, głośność |
+| `gestmq/clients/led.py` | diody grup na GPIO (bez GPIO tylko log) |
 | `gestmq/protocol.py` | topici, QoS, format wiadomości v1 |
 | `gestmq/mqttio.py` | połączenie MQTT 5: Last Will, status, ponowne łączenie |
-| `gestmq/tools/fake_detector.py` | sztuczne gesty do testów bez kamery |
-| `dashboard/` | strona na żywo (MQTT over WebSocket, `mqtt.js` w repo, działa offline) |
-| `deploy/` | Mosquitto, systemd, Wi-Fi AP, `install.sh`, zależności dla Pi |
+| `gestmq/tools/` | sztuczne gesty, budowa zestawu, nagrywanie próbek |
+| `lab/kit/` | zestaw dla studentów: `gestlab.py`, `main.py`, próbki, instrukcja `CZYTAJ.txt` |
+| `lab/rozwiazanie/` | rozwiązanie wzorcowe dla prowadzących |
+| `dashboard/` | `index.html` (widok techniczny) i `lab.html` (projektor); MQTT over WebSocket, działa offline |
+| `deploy/` | Mosquitto, systemd, Wi-Fi AP, `install.sh`, zależności dla Pi, `lab.json` |
 | `tests/` | testy jednostkowe i end-to-end przez prawdziwego Mosquitto |
 
 ## Protokół w skrócie
@@ -49,6 +95,11 @@ Sprawdzone na Debian Trixie arm64 w kontenerze (bez systemd i bez kamery): insta
 | Topic | Nadawca → odbiorca | QoS | Retain |
 | --- | --- | --- | --- |
 | `gestmq/detector/gesture` | detector (lub przycisk na dashboardzie) → mapper | 1 | nie |
+| `gestmq/detector/hand` | detector → grupy, serwer laba, dashboard: 21 punktów dłoni, ok. 15/s | 0 | nie |
+| `gestmq/<grupa>/claim` | grupa → serwer laba (Response Topic, Correlation Data) | 1 | nie |
+| `gestmq/<grupa>/result` | serwer laba → grupa: OK albo powód, punkty, opóźnienie | 1 | nie |
+| `gestmq/lab/info`, `gestmq/lab/scores` | serwer laba → wszyscy: adresy, zadania grup, punkty | 1 | tak |
+| `gestmq/lab/control`, `gestmq/mapper/control` | dashboard → serwer laba / mapper: zerowanie, odtwarzanie, tryb | 1 | nie |
 | `gestmq/<urządzenie>/cmd` | mapper → urządzenie (Message Expiry 5 s, Response Topic, Correlation Data) | 1 | nie |
 | `gestmq/<urządzenie>/ack` | urządzenie → mapper | 1 | nie |
 | `gestmq/<usługa>/status` | każda usługa, także jako Last Will | 1 | tak |
@@ -68,7 +119,10 @@ make dev-broker     # terminal 1: lokalny broker (tylko localhost)
 make dev-mapper     # terminal 2
 make dev-laptop     # terminal 3: naciska strzałki
 make dev-detector   # terminal 4: kamera laptopa z podglądem (q zamyka)
-make dev-dashboard  # terminal 5: http://localhost:8080
+make dev-dashboard  # terminal 5: http://localhost:8080 (lab: /lab.html)
+make dev-lab        # terminal 6: serwer laba
+make groups BROKER=localhost   # terminal 7: 4 grupy z rozwiązaniem wzorcowym
+make replay NAME=Victory BROKER=localhost   # nagrana dłoń zamiast kamery
 make fake           # zamiast kamery: sztuczne gesty co 2 s
 mosquitto_sub -h localhost -v -t 'gestmq/#'   # podgląd całego ruchu
 ```
@@ -89,12 +143,14 @@ macOS pyta o dostęp do kamery dla terminala. Naciskanie klawiszy wymaga uprawni
 | `gestmq.target` | cały stos, włączany przy starcie systemu |
 | `gestmq-detector.service` | kamera i rozpoznawanie gestów, restart 2 s po awarii |
 | `gestmq-mapper.service` | gest na komendę, potwierdzenia, opóźnienia |
-| `gestmq-dashboard.service` | strona na porcie 8080 |
+| `gestmq-lab.service` | serwer laba: zgłoszenia grup, punkty |
+| `gestmq-led.service` | diody grup na GPIO |
+| `gestmq-dashboard.service` | strona na porcie 8080, także zestaw dla studentów (`/kit/`) |
 | `mosquitto.service` | broker: 1883 (MQTT), 9001 (WebSocket), konfiguracja w `/etc/mosquitto/conf.d/gestmq.conf` |
 | `gestmq-wifi-fallback.timer` | 45 s po starcie włącza AP, jeśli Pi nie połączyło się ze znanym Wi-Fi |
 
 ```bash
-systemctl status gestmq.target gestmq-detector gestmq-mapper gestmq-dashboard mosquitto
+systemctl status gestmq.target gestmq-detector gestmq-mapper gestmq-lab gestmq-led gestmq-dashboard mosquitto
 sudo systemctl restart gestmq.target          # cały stos
 sudo systemctl stop gestmq-detector           # jedna usługa
 journalctl -u gestmq-detector -f              # logi na żywo

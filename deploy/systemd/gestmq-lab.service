@@ -1,0 +1,21 @@
+[Unit]
+Description=GestMQ lab server: checks the groups' gesture claims, keeps the score
+Documentation=https://github.com/mcvicz/GestMQ
+After=mosquitto.service
+PartOf=gestmq.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=gestmq
+Group=gestmq
+WorkingDirectory=/opt/gestmq
+EnvironmentFile=/etc/gestmq/gestmq.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/gestmq/.venv/bin/python -m gestmq.lab
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

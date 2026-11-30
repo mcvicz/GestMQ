@@ -6,6 +6,11 @@ by the broker), Response Topic and Correlation Data (where and how to answer).
 Acks come back on ``gestmq/<device>/ack``; for each one the mapper publishes
 the command round trip and the frame-to-ack time on ``gestmq/mapper/telemetry``.
 
+Modes: ``slides`` (lecture), ``media`` (demo) and ``lab``, in which the mapper
+stays quiet because the student groups' programs react to the hand stream.
+The mode switch gesture cycles slides and media; the dashboard sets any mode
+through ``gestmq/mapper/control``.
+
     python -m gestmq.mapper
 """
 
@@ -17,11 +22,9 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from paho.mqtt.properties import Properties
-
 from . import protocol
 from .config import BrokerSettings
-from .mqttio import Service, publish_properties, setup_logging, stop_event
+from .mqttio import Outgoing, Service, publish_properties, setup_logging, stop_event
 
 log = logging.getLogger("gestmq.mapper")
 
@@ -33,17 +36,16 @@ MODES: dict[str, dict[str, tuple[str, str]]] = {
         "Open_Palm": ("led", "toggle"),
         "Closed_Fist": ("led", "off"),
     },
+    "media": {
+        "Open_Palm": ("laptop", "play_pause"),
+        "Thumb_Up": ("laptop", "volume_up"),
+        "Thumb_Down": ("laptop", "volume_down"),
+        "Closed_Fist": ("led", "off"),
+    },
+    "lab": {},
 }
-MODE_SWITCH = "ILoveYou"  # cycles through MODES
-
-
-@dataclass(frozen=True)
-class Outgoing:
-    topic: str
-    payload: bytes
-    qos: int
-    retain: bool = False
-    properties: Properties | None = None
+MODE_SWITCH = "ILoveYou"  # cycles through the modes, except the quiet ones
+QUIET_MODES = {"lab"}  # entered only from the dashboard; the switch gesture is ignored there
 
 
 @dataclass(frozen=True)
@@ -60,6 +62,7 @@ class Mapper:
     def __init__(self, run: str, modes: dict[str, dict[str, tuple[str, str]]] = MODES) -> None:
         self.run = run
         self.modes = modes
+        self.cycle = [m for m in modes if m not in QUIET_MODES]
         self.mode = next(iter(modes))
         self.pending: dict[str, Pending] = {}
         self._seen = protocol.Recent()
@@ -68,6 +71,14 @@ class Mapper:
     def mode_message(self) -> Outgoing:
         payload = protocol.encode("mapper", mode=self.mode, gestures=sorted(self.modes[self.mode]))
         return Outgoing(protocol.MAPPER_MODE, payload, protocol.QOS_STATUS, retain=True)
+
+    def set_mode(self, mode: str) -> list[Outgoing]:
+        if mode not in self.modes:
+            log.warning("unknown mode %r ignored", mode)
+            return []
+        self.mode = mode
+        log.info("mode -> %s (set from control topic)", mode)
+        return [self.mode_message()]
 
     def on_gesture(self, msg: dict[str, Any], now_ns: int) -> list[Outgoing]:
         key = (msg.get("src"), msg.get("run"), msg.get("seq"))
@@ -78,8 +89,9 @@ class Mapper:
 
         gesture = msg.get("gesture")
         if gesture == MODE_SWITCH:
-            names = list(self.modes)
-            self.mode = names[(names.index(self.mode) + 1) % len(names)]
+            if self.mode not in self.cycle:
+                return []
+            self.mode = self.cycle[(self.cycle.index(self.mode) + 1) % len(self.cycle)]
             log.info("mode -> %s", self.mode)
             return [self.mode_message()]
 
@@ -147,12 +159,17 @@ def main() -> int:
     lock = threading.Lock()  # paho callbacks run on its network thread
 
     def send(outgoing: list[Outgoing]) -> None:
-        for out in outgoing:
-            service.publish(out.topic, out.payload, out.qos, out.retain, out.properties)
+        service.send(outgoing)
 
     def on_connected() -> None:
         with lock:
             send([mapper.mode_message()])
+
+    def on_control(client, userdata, message) -> None:
+        msg = protocol.decode(message.payload)
+        if msg and "mode" in msg:
+            with lock:
+                send(mapper.set_mode(str(msg["mode"])))
 
     def on_gesture(client, userdata, message) -> None:
         msg = protocol.decode(message.payload)
@@ -170,6 +187,7 @@ def main() -> int:
     service = Service("mapper", BrokerSettings.from_env(), on_connected=on_connected)
     service.subscribe(protocol.GESTURE, protocol.QOS_EVENT, on_gesture)
     service.subscribe(protocol.ALL_ACKS, protocol.QOS_EVENT, on_ack)
+    service.subscribe(protocol.MAPPER_CONTROL, protocol.QOS_EVENT, on_control)
     service.start()
     while not stop.wait(1.0):
         with lock:

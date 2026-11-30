@@ -10,7 +10,8 @@ from __future__ import annotations
 import logging
 import signal
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
@@ -44,6 +45,17 @@ def publish_properties(**values: object) -> Properties:
     for name, value in values.items():
         setattr(props, name, value)
     return props
+
+
+@dataclass(frozen=True)
+class Outgoing:
+    """A message to publish; protocol logic returns these, Service.send() publishes them."""
+
+    topic: str
+    payload: bytes
+    qos: int
+    retain: bool = False
+    properties: Properties | None = None
 
 
 class Service:
@@ -108,6 +120,10 @@ class Service:
         properties: Properties | None = None,
     ) -> mqtt.MQTTMessageInfo:
         return self.client.publish(topic, payload, qos=qos, retain=retain, properties=properties)
+
+    def send(self, outgoing: Iterable[Outgoing]) -> None:
+        for out in outgoing:
+            self.publish(out.topic, out.payload, out.qos, out.retain, out.properties)
 
     def stop(self) -> None:
         """Clean shutdown: mark offline (a clean disconnect does not fire the Will)."""

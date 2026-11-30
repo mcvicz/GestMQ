@@ -1,0 +1,10 @@
+{
+  "cooldown_s": 2.0,
+  "points": {"hello": 1, "builtin": 1, "fingers": 2},
+  "groups": [
+    {"id": "g1", "name": "Grupa 1", "color": "#e5484d", "builtin": "Thumb_Up", "fingers": 1},
+    {"id": "g2", "name": "Grupa 2", "color": "#f5a524", "builtin": "Thumb_Down", "fingers": 2},
+    {"id": "g3", "name": "Grupa 3", "color": "#30a46c", "builtin": "Victory", "fingers": 3},
+    {"id": "g4", "name": "Grupa 4", "color": "#3e63dd", "builtin": "Pointing_Up", "fingers": 4}
+  ]
+}

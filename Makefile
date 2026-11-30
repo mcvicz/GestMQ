@@ -14,7 +14,8 @@ MODEL_URL = https://storage.googleapis.com/mediapipe-models/gesture_recognizer/g
 MOSQUITTO ?= $(shell command -v mosquitto || echo /opt/homebrew/opt/mosquitto/sbin/mosquitto)
 
 .PHONY: setup test model requirements dev-broker dev-detector dev-mapper dev-laptop \
-        dev-dashboard fake watch deploy laptop dashboard ap status logs
+        dev-dashboard dev-lab dev-led fake watch kit group groups replay record \
+        deploy laptop dashboard lab ap status logs
 
 setup:
 	uv sync --extra detector --extra laptop
@@ -49,11 +50,43 @@ dev-dashboard:
 	@echo "http://localhost:8080"
 	python3 -m http.server 8080 --bind 127.0.0.1 --directory dashboard
 
+dev-lab:
+	GESTMQ_LAB_CONFIG=deploy/lab.json uv run python -m gestmq.lab
+
+dev-led:
+	uv run python -m gestmq.clients.led --mock
+
 fake:
 	uv run python -m gestmq.tools.fake_detector --host localhost
 
 watch:
-	mosquitto_sub -h $(BROKER) -v -t 'gestmq/#'
+	mosquitto_sub -h $(BROKER) -v -t 'gestmq/#' -T gestmq/detector/hand
+
+# --- lab ---
+# student kit zips into dist/kit (the Pi builds its own on deploy)
+kit:
+	uv run python -m gestmq.tools.build_kit dist/kit
+
+# one group running the reference solution: make group G=g3 BROKER=gestmq.local
+G ?= g1
+group: kit
+	cd dist/kit && rm -rf gestlab && unzip -q gestlab.zip
+	GESTMQ_KIT=dist/kit/gestlab python3 lab/rozwiazanie/main.py $(G) $(BROKER)
+
+# all four groups at once (rehearsal without students); Ctrl+C stops them
+groups: kit
+	cd dist/kit && rm -rf gestlab && unzip -q gestlab.zip
+	trap 'kill 0' INT TERM; for g in g1 g2 g3 g4; do \
+	  GESTMQ_KIT=dist/kit/gestlab python3 lab/rozwiazanie/main.py $$g $(BROKER) & done; wait
+
+# play a recorded hand into the stream: make replay NAME=3_palce
+NAME ?= Victory
+replay:
+	mosquitto_pub -h $(BROKER) -q 1 -t gestmq/lab/control -m '{"v":1,"src":"make","action":"replay","sample":"$(NAME)"}'
+
+# record a real sample from the camera stream: make record NAME=3_palce
+record:
+	uv run python -m gestmq.tools.record $(NAME) --host $(BROKER)
 
 # --- Raspberry Pi ---
 deploy: requirements
@@ -67,11 +100,14 @@ laptop:
 dashboard:
 	open http://$(BROKER):8080
 
+lab:
+	open http://$(BROKER):8080/lab.html
+
 ap:
 	ssh $(PI) 'sudo FORCE=1 bash $(SRC)/deploy/network/setup-ap.sh $(AP_PASSWORD)'
 
 status:
-	ssh $(PI) 'systemctl --no-pager status gestmq.target gestmq-detector gestmq-mapper gestmq-dashboard mosquitto'
+	ssh $(PI) 'systemctl --no-pager status gestmq.target gestmq-detector gestmq-mapper gestmq-lab gestmq-led gestmq-dashboard mosquitto'
 
 logs:
-	ssh $(PI) 'journalctl -f -u gestmq-detector -u gestmq-mapper -u mosquitto'
+	ssh $(PI) 'journalctl -f -u gestmq-detector -u gestmq-mapper -u gestmq-lab -u gestmq-led -u mosquitto'

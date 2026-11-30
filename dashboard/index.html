@@ -37,7 +37,7 @@
 </style>
 </head>
 <body>
-<h1>GestMQ <span id="conn" class="chip off">rozłączony</span></h1>
+<h1>GestMQ <span id="conn" class="chip off">rozłączony</span> <a href="lab.html" style="font-size:14px;font-weight:400">widok laba →</a></h1>
 <div class="grid">
   <section class="card">
     <h2>Usługi (status, retained + Last Will)</h2>
@@ -143,6 +143,7 @@ client.on("close", () => {
 });
 
 client.on("message", (topic, payload, packet) => {
+  if (topic === "gestmq/detector/hand") return;  // ~15/s, shown on the lab view
   const text = payload.toString();
   logMessage(topic, text, packet);
   const parts = topic.split("/");  // gestmq/<client>/<kind>
