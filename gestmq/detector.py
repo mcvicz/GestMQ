@@ -64,7 +64,7 @@ class DetectorSettings:
             height=int(env("HEIGHT", "480")),
             camera_fps=int(env("CAMERA_FPS", "30")),
             model=Path(env("MODEL", "models/gesture_recognizer.task")),
-            min_score=float(env("MIN_SCORE", "0.6")),
+            min_score=float(env("MIN_SCORE", "0.55")),
             stable_frames=int(env("STABLE_FRAMES", "5")),
             cooldown_s=float(env("COOLDOWN_S", "1.0")),
             telemetry_s=float(env("TELEMETRY_S", "5")),

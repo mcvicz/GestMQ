@@ -3,3 +3,5 @@
 # release on Python 3.12. Compiled by `make requirements` into requirements-pi4.txt.
 paho-mqtt>=2.1
 mediapipe==0.10.18
+gpiozero>=2.0
+lgpio>=0.2.2
