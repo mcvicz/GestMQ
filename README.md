@@ -63,7 +63,7 @@ Gesty grup, punkty i przerwa między punktami są w `/etc/gestmq/lab.json` (wzó
 | `make kit` | buduje zestaw lokalnie do `dist/kit` |
 | `make server-local` | cały system na laptopie, dostępny z sieci: plan B bez Pi i serwer do testów na maszynach wirtualnych z Windows |
 
-Próbki w `lab/kit/probki` pochodzą ze zdjęć przykładowych MediaPipe, `3_palce` z kamery laptopa, a `Szczypanie` jest syntetyczna. Docelowo nagrywamy je kamerą Pi (`make record NAME=...`). Rozwiązanie wzorcowe jest w `lab/rozwiazanie/` i nie trafia do zestawu.
+Próbki w `lab/kit/probki` są nagrane kamerą Raspberry Pi (moduł v1, OV5647): po 20 klatek na gest, z etykietą gestu MediaPipe i liczbą palców według `gestmq/reference.py`. Nowe nagrywa się przez `make record NAME=...`. Rozwiązanie wzorcowe jest w `lab/rozwiazanie/` i nie trafia do zestawu.
 
 LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 6, 13, 19 (fizyczne 29, 31, 33, 35), masa na pinie 39. Bez diod `gestmq-led` tylko loguje, a `lab.html` pokazuje wirtualne diody.
 

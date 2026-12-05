@@ -21,10 +21,16 @@ def sample(name: str) -> dict:
     ("Thumb_Up", 1), ("Thumb_Down", 1), ("Pointing_Up", 1), ("Victory", 2),
     ("3_palce", 3), ("4_palce", 4), ("5_palcow", 5),
 ])
-def test_reference_counts_fingers_on_every_sample_frame(name, count):
+def test_reference_counts_fingers_on_recorded_samples(name, count):
+    """Samples are real camera frames: most frames give the expected count, and every
+    frame's label matches the current rules (the students' offline test relies on it)."""
+    counts = []
     for line in (SAMPLES / f"{name}.jsonl").read_text().splitlines():
-        hand = Hand.from_message(json.loads(line))
-        assert reference.count(hand) == count
+        frame = json.loads(line)
+        hand = Hand.from_message(frame)
+        counts.append(reference.count(hand))
+        assert counts[-1] == frame["label"]["count"]
+    assert max(set(counts), key=counts.count) == count
 
 
 def test_hand_geometry_uses_pixels():
