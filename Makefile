@@ -32,6 +32,8 @@ models/gesture_recognizer.task:
 # pinned, hash-checked dependencies for pip on the Pi, generated from uv.lock
 requirements:
 	uv export --frozen --no-dev --extra detector --no-emit-project -q -o deploy/requirements-pi.txt
+	uv pip compile -q deploy/requirements-pi4.in --python-version 3.12 \
+	  --python-platform aarch64-unknown-linux-gnu --generate-hashes --no-header -o deploy/requirements-pi4.txt
 
 # whole stack on this laptop, open to the network (plan B, Windows VM tests)
 server-local: model
@@ -94,7 +96,7 @@ record:
 
 # --- Raspberry Pi ---
 deploy: requirements
-	rsync -az --delete --exclude .venv --exclude .git --exclude models \
+	rsync -az --delete --exclude .venv --exclude .git --exclude models --exclude dist --exclude .DS_Store \
 	  --exclude __pycache__ --exclude .pytest_cache ./ $(PI):$(SRC)/
 	ssh $(PI) 'sudo bash $(SRC)/deploy/install.sh $(SRC)'
 

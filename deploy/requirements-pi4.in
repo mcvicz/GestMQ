@@ -1,0 +1,5 @@
+# Raspberry Pi 4 and other CPUs without the ARMv8 AES extension: MediaPipe 1.x
+# is built with AES and dies with SIGILL there, so these use the last 0.10
+# release on Python 3.12. Compiled by `make requirements` into requirements-pi4.txt.
+paho-mqtt>=2.1
+mediapipe==0.10.18

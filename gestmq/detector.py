@@ -17,12 +17,16 @@ from __future__ import annotations
 
 import glob
 import logging
+import shutil
+import subprocess
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
 import mediapipe as mp
+import numpy as np
 from mediapipe.tasks import python as mp_tasks
 from mediapipe.tasks.python import vision
 
@@ -43,6 +47,7 @@ class DetectorSettings:
     camera: str
     width: int
     height: int
+    camera_fps: int  # rpicam-vid frame rate; no need to exceed what MediaPipe keeps up with
     model: Path
     min_score: float
     stable_frames: int
@@ -57,6 +62,7 @@ class DetectorSettings:
             camera=env("CAMERA", "auto"),
             width=int(env("WIDTH", "640")),
             height=int(env("HEIGHT", "480")),
+            camera_fps=int(env("CAMERA_FPS", "30")),
             model=Path(env("MODEL", "models/gesture_recognizer.task")),
             min_score=float(env("MIN_SCORE", "0.6")),
             stable_frames=int(env("STABLE_FRAMES", "5")),
@@ -70,7 +76,9 @@ class DetectorSettings:
 def resolve_camera(setting: str) -> str:
     """Pick a camera source for GESTMQ_CAMERA=auto.
 
-    Order: a CSI module (picamera2), then a USB camera by its stable udev
+    Order: a CSI module through picamera2, then the same module through the
+    rpicam-vid command (a Pi 4 runs a separate Python 3.12 for MediaPipe, which
+    cannot import the system's picamera2), then a USB camera by its stable udev
     name, then OpenCV index 0 (laptop). On a Pi 5, /dev/video0 is usually an
     ISP node, not a camera, which is why USB cameras are looked up by id.
     """
@@ -81,22 +89,94 @@ def resolve_camera(setting: str) -> str:
 
         if any("usb" not in str(cam.get("Id", "")).lower() for cam in Picamera2.global_camera_info()):
             return "picamera2"
-    except Exception:  # not a Pi, or libcamera trouble: fall through to OpenCV
+    except Exception:  # not a Pi, other Python, or libcamera trouble
         pass
+    if shutil.which("rpicam-vid") and shutil.which("rpicam-hello"):
+        try:
+            listing = subprocess.run(["rpicam-hello", "--list-cameras"], capture_output=True,
+                                     text=True, timeout=15).stdout
+            if any(line.strip()[:1].isdigit() and " : " in line and "usb" not in line.lower()
+                   for line in listing.splitlines()):
+                return "rpicam"
+        except (OSError, subprocess.SubprocessError):
+            pass
     usb = sorted(glob.glob("/dev/v4l/by-id/*-video-index0"))
     if usb:
         return usb[0]
     return "0"
 
 
-class Camera:
-    """Frames as BGR arrays from picamera2 or OpenCV."""
+class RpicamStream:
+    """A CSI camera through ``rpicam-vid``, raw YUV420 frames on its stdout.
 
-    def __init__(self, source: str, width: int, height: int) -> None:
+    A reader thread keeps only the newest frame, so a detector slower than the
+    camera always gets a fresh frame instead of a growing backlog.
+    """
+
+    def __init__(self, width: int, height: int, fps: int = 30) -> None:
+        self.width, self.height = width, height
+        self.frame_bytes = width * height * 3 // 2
+        self._proc = subprocess.Popen(
+            ["rpicam-vid", "-t", "0", "-n", "--width", str(width), "--height", str(height),
+             "--framerate", str(fps), "--codec", "yuv420", "-o", "-"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0,
+        )
+        self._latest: bytes | None = None
+        self._seq = 0
+        self._taken = 0
+        self._cond = threading.Condition()
+        self._thread = threading.Thread(target=self._reader, name="rpicam-reader", daemon=True)
+        self._thread.start()
+
+    def _reader(self) -> None:
+        stream = self._proc.stdout
+        while True:
+            buf = bytearray()
+            while len(buf) < self.frame_bytes:
+                chunk = stream.read(self.frame_bytes - len(buf))
+                if not chunk:
+                    with self._cond:
+                        self._latest = None
+                        self._cond.notify_all()
+                    return
+                buf += chunk
+            with self._cond:
+                self._latest, self._seq = bytes(buf), self._seq + 1
+                self._cond.notify_all()
+
+    def read(self, timeout: float = 2.0):
+        with self._cond:
+            if not self._cond.wait_for(lambda: self._seq > self._taken or not self._thread.is_alive(),
+                                       timeout):
+                return None
+            if self._latest is None:
+                return None
+            raw, self._taken = self._latest, self._seq
+        yuv = np.frombuffer(raw, np.uint8).reshape(self.height * 3 // 2, self.width)
+        return cv2.cvtColor(yuv, cv2.COLOR_YUV2BGR_I420)
+
+    def close(self) -> None:
+        self._proc.terminate()
+        try:
+            self._proc.wait(3)
+        except subprocess.TimeoutExpired:
+            self._proc.kill()
+
+
+class Camera:
+    """Frames as BGR arrays from picamera2, rpicam-vid or OpenCV."""
+
+    def __init__(self, source: str, width: int, height: int, fps: int = 30) -> None:
         self.source = source
         self._picam = None
         self._cap = None
-        if source == "picamera2":
+        self._rpicam = None
+        if source == "rpicam":
+            self._rpicam = RpicamStream(width, height, fps)
+            if self._rpicam.read(timeout=10) is None:  # also lets exposure settle
+                self._rpicam.close()
+                raise RuntimeError("rpicam-vid delivered no frames")
+        elif source == "picamera2":
             from picamera2 import Picamera2  # system package (apt python3-picamera2)
 
             self._picam = Picamera2()
@@ -117,12 +197,16 @@ class Camera:
                 raise RuntimeError(f"camera {source!r} did not open")
 
     def read(self):
+        if self._rpicam is not None:
+            return self._rpicam.read()
         if self._picam is not None:
             return self._picam.capture_array()
         ok, frame = self._cap.read()
         return frame if ok else None
 
     def close(self) -> None:
+        if self._rpicam is not None:
+            self._rpicam.close()
         if self._picam is not None:
             self._picam.stop()
         if self._cap is not None:
@@ -168,7 +252,7 @@ def cpu_temp_c() -> float | None:
 def open_camera(cfg: DetectorSettings) -> Camera | None:
     source = resolve_camera(cfg.camera)
     try:
-        camera = Camera(source, cfg.width, cfg.height)
+        camera = Camera(source, cfg.width, cfg.height, cfg.camera_fps)
     except Exception as exc:
         log.warning("no camera (%s: %s), retrying in %d s", source, exc, CAMERA_RETRY_S)
         return None

@@ -12,6 +12,9 @@ MODEL_URL=https://storage.googleapis.com/mediapipe-models/gesture_recognizer/ges
 # Python for lab PCs without Python (student kit for Windows), checked by hash
 EMBED_URL=https://www.python.org/ftp/python/3.13.9/python-3.13.9-embed-amd64.zip
 EMBED_SHA256=91d828c2da3a029b41699e918674a0cb379c02cf20dab9c501306885f837402a
+# CPUs without AES (Raspberry Pi 4): uv-managed Python for MediaPipe 0.10.18
+UV_VERSION=0.13.13
+PY312=3.12.16
 
 [[ $EUID -eq 0 ]] || { echo "run as root (sudo)" >&2; exit 1; }
 
@@ -39,16 +42,39 @@ usermod -aG video gestmq
 getent group gpio >/dev/null && usermod -aG gpio gestmq
 mkdir -p "$APP/models" "$APP/cache" "$ETC"
 rsync -a --delete \
-  --exclude .venv --exclude models --exclude cache --exclude .git \
-  --exclude __pycache__ --exclude .pytest_cache --exclude dashboard/kit \
+  --exclude .venv --exclude .uv --exclude python --exclude models --exclude cache --exclude .git \
+  --exclude __pycache__ --exclude .pytest_cache --exclude dashboard/kit --exclude dist --exclude .DS_Store \
   "$SRC"/ "$APP"/
 
 echo "== [3/6] python environment"
-# system python + system site packages, so the apt picamera2 is importable;
-# versions pinned and hash-checked from uv.lock (deploy/requirements-pi.txt)
-[[ -x "$APP/.venv/bin/python" ]] || python3 -m venv --system-site-packages "$APP/.venv"
-"$APP/.venv/bin/pip" install -q --disable-pip-version-check --require-hashes \
-  -r "$APP/deploy/requirements-pi.txt"
+if grep -qw aes /proc/cpuinfo; then
+  # system python + system site packages, so the apt picamera2 is importable;
+  # versions pinned and hash-checked from uv.lock (deploy/requirements-pi.txt)
+  want=system
+else
+  # no AES in the CPU (Raspberry Pi 4): MediaPipe 1.x dies there with SIGILL, so a
+  # uv-managed Python 3.12 with MediaPipe 0.10.18 (deploy/requirements-pi4.txt);
+  # the camera then goes through rpicam-vid, since picamera2 is built for the
+  # system Python only
+  want=py312
+fi
+[[ "$(cat "$APP/.venv/.gestmq-python" 2>/dev/null || true)" == "$want" ]] || rm -rf "$APP/.venv"
+if [[ "$want" == system ]]; then
+  [[ -x "$APP/.venv/bin/python" ]] || python3 -m venv --system-site-packages "$APP/.venv"
+  "$APP/.venv/bin/pip" install -q --disable-pip-version-check --require-hashes \
+    -r "$APP/deploy/requirements-pi.txt"
+else
+  [[ -x "$APP/.uv/bin/uv" ]] || { python3 -m venv "$APP/.uv" &&
+    "$APP/.uv/bin/pip" install -q --disable-pip-version-check "uv==$UV_VERSION"; }
+  export UV_PYTHON_INSTALL_DIR="$APP/python" UV_CACHE_DIR="$APP/cache/uv"
+  "$APP/.uv/bin/uv" python install -q "$PY312"
+  [[ -x "$APP/.venv/bin/python" ]] || \
+    "$APP/.uv/bin/uv" venv -q --python "$PY312" --python-preference only-managed "$APP/.venv"
+  "$APP/.uv/bin/uv" pip install -q --python "$APP/.venv/bin/python" --require-hashes \
+    -r "$APP/deploy/requirements-pi4.txt"
+fi
+echo "$want" > "$APP/.venv/.gestmq-python"
+echo "python: $want ($("$APP/.venv/bin/python" -V))"
 [[ -s "$APP/models/gesture_recognizer.task" ]] || \
   curl -fsSL -o "$APP/models/gesture_recognizer.task" "$MODEL_URL"
 
