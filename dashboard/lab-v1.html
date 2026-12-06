@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts/fonts.css">
+<title>GestMQ Lab</title>
+<style>
+  /* Projector first: dark navy (a projector cannot show black, so the page reads as "off" and the
+     data glows), warm light ink, one orange accent, group colours from gestmq/lab/info. */
+  :root {
+    --bg: #0F1A2E; --panel: #15223B; --screen: #0B1426;
+    --ink: #F6F5F1; --ink-2: #ECEAE3; --muted: #A3ACBE; --faint: #6B7790;
+    --line: rgba(236, 234, 227, .11); --line-2: rgba(236, 234, 227, .24);
+    --accent: #F5A54A; --ok: #3DD68C; --bad: #FF6B6B; --bone: rgba(236, 234, 227, .5);
+    --head: "Rubik", system-ui, sans-serif; --text: "Inter", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    /* the hand view is 4:3 and as large as the height allows, at most 41% of the width */
+    --handw: min(calc((100vh - 23rem) * 4 / 3), 41vw);
+  }
+  /* everything is in rem, so 1440x900 is the same layout as 1920x1080, a bit smaller */
+  html { height: 100%; font-size: clamp(13px, calc(.55vw + .55vh + 2px), 24px); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100%; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+         background: var(--bg); color: var(--ink); font: 400 1rem/1.35 var(--text); -webkit-font-smoothing: antialiased; }
+  .label, h2 { font: 600 .72rem/1 var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  h2::before { content: ""; display: inline-block; width: 1.4rem; height: 2px; margin-right: .6rem; vertical-align: .22em; background: var(--accent); }
+  .muted { color: var(--muted); }
+
+  /* --- header: what the groups have to type ---------------------------------- */
+  header { display: flex; align-items: center; gap: .8rem 2rem; padding: 1rem 1.6rem; border-bottom: 1px solid var(--line); }
+  header > * { flex: none; }
+  .brand { display: flex; align-items: baseline; gap: .7rem; }
+  h1 { margin: 0; font: 700 1.9rem/1 var(--head); letter-spacing: -.01em; }
+  .brand .tag { font: 600 .8rem/1 var(--mono); color: var(--bg); background: var(--accent); padding: .3rem .45rem .25rem; text-transform: uppercase; letter-spacing: .08em; }
+  /* long address lists (Pi: LAN + its own Wi-Fi) wrap inside this block, the header keeps one row */
+  .server { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: .6rem 2.2rem; margin: 0; min-width: 0; padding-left: 2rem; border-left: 1px solid var(--line); }
+  .server div { min-width: 0; }
+  .server dt { margin-bottom: .35rem; }
+  .server dd { margin: 0; font: 600 1.65rem/1.1 var(--mono); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  #kit { color: var(--accent); }
+  .spacer { flex: 1 1 0; }
+  .modes { display: flex; align-items: center; gap: .8rem; }
+  .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 3px; overflow: hidden; }
+  button { font: 500 .9rem/1 var(--text); color: var(--ink-2); background: transparent; border: 1px solid var(--line-2);
+           border-radius: 3px; padding: .55rem .9rem; cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  .seg button { border: 0; border-left: 1px solid var(--line-2); border-radius: 0; padding: .6rem 1.1rem; }
+  .seg button:first-child { border-left: 0; }
+  .seg button.active { background: var(--accent); color: var(--bg); font-weight: 650; }
+  .chip { display: inline-flex; align-items: center; gap: .5rem; font: 500 .85rem/1 var(--mono); white-space: nowrap; }
+  .chip::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: currentColor; }
+  .chip.on { color: var(--ok); }
+  .chip.on::before { box-shadow: 0 0 .5rem .1rem currentColor; }
+  .chip.off { color: var(--bad); }
+
+  /* --- main: hand instrument | scoreboard ------------------------------------- */
+  main { display: grid; grid-template-columns: var(--handw) minmax(0, 1fr); gap: 1.6rem; padding: 1.2rem 1.6rem; min-height: 0; }
+  .hand { display: flex; flex-direction: column; gap: .9rem; min-width: 0; min-height: 0; }
+  .viewport { flex: 0 1 auto; height: calc(var(--handw) * 3 / 4); min-height: 0; container-type: size; }
+  .sub { font: 400 .75rem/1 var(--mono); color: var(--faint); margin-left: .8rem; letter-spacing: 0; text-transform: none; }
+  .canvas-wrap { position: relative; width: min(100cqw, 100cqh * 4 / 3); aspect-ratio: 4 / 3; border: 1px solid var(--line); overflow: hidden;
+    --grid: rgba(236, 234, 227, .055);
+    background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 12.5% 16.6667%,
+                linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 12.5% 16.6667%, var(--screen); }
+  .canvas-wrap::before { content: ""; position: absolute; inset: 0;  /* crosshair */
+    background: linear-gradient(var(--line-2), var(--line-2)) center / 1px 100% no-repeat,
+                linear-gradient(var(--line-2), var(--line-2)) center / 100% 1px no-repeat; opacity: .45; }
+  .canvas-wrap::after { content: ""; position: absolute; inset: .7rem; pointer-events: none; --k: rgba(236, 234, 227, .5);
+    background:  /* corner brackets */
+      linear-gradient(var(--k), var(--k)) left top / 1.3rem 2px no-repeat, linear-gradient(var(--k), var(--k)) left top / 2px 1.3rem no-repeat,
+      linear-gradient(var(--k), var(--k)) right top / 1.3rem 2px no-repeat, linear-gradient(var(--k), var(--k)) right top / 2px 1.3rem no-repeat,
+      linear-gradient(var(--k), var(--k)) left bottom / 1.3rem 2px no-repeat, linear-gradient(var(--k), var(--k)) left bottom / 2px 1.3rem no-repeat,
+      linear-gradient(var(--k), var(--k)) right bottom / 1.3rem 2px no-repeat, linear-gradient(var(--k), var(--k)) right bottom / 2px 1.3rem no-repeat; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .nohand { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font: 400 1rem var(--mono); }
+  .readout { display: grid; grid-template-columns: 1.35fr .8fr 1.15fr; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .readout div { padding: .65rem 0 .7rem 1rem; border-left: 1px solid var(--line); min-width: 0; }
+  .readout div:first-child { border-left: 0; padding-left: 0; }
+  .readout span { display: block; margin-bottom: .45rem; font: 500 .72rem/1 var(--text); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .readout b { display: block; font: 600 1.75rem/1.1 var(--head); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #count { font-weight: 700; color: var(--accent); }
+  #rate { font: 500 1.3rem/1.35 var(--mono); }
+  .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; font: 400 .8rem/1 var(--mono); color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .55rem; vertical-align: -.02em; }
+  .legend .up::before { background: var(--ok); box-shadow: 0 0 .4rem var(--ok); }
+  .legend .down::before { background: var(--bad); box-shadow: 0 0 .4rem var(--bad); }
+  .legend .trail::before { width: 1.2rem; height: .22rem; border-radius: .2rem; vertical-align: .12em; background: var(--accent); }
+  .instr { margin-top: auto; display: grid; grid-template-columns: auto 1fr; gap: 1rem 1.2rem; align-items: center; }
+  .meter { height: .75rem; border: 1px solid var(--line-2); background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--line) calc(10% - 1px) 10%), var(--screen); }
+  .meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .1s; }
+  .leds { display: flex; gap: 1.6rem; align-items: center; padding-bottom: 1.1rem; }
+  .led { position: relative; width: 1.5rem; height: 1.5rem; border-radius: 50%; transition: background .08s, box-shadow .08s;
+         background: color-mix(in oklab, currentColor 22%, var(--screen)); box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 45%, transparent); }
+  .led.lit { background: currentColor; box-shadow: 0 0 1rem .2rem currentColor; }
+  .led::after { content: attr(data-id); position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: .3rem;
+                font: 500 .7rem/1 var(--mono); color: var(--faint); }
+
+  /* --- group tiles ------------------------------------------------------------ */
+  .board { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 1.2rem; min-width: 0; min-height: 0; }
+  .groups { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); min-height: 0; }
+  .group { --ink-c: oklch(from var(--c) max(l, .78) c h); position: relative; min-width: 0; min-height: 0; overflow: hidden;
+           display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto;
+           grid-template-areas: "head score" "tasks tasks" "show show" "last last"; gap: .75rem 1rem;
+           padding: 1rem 1.1rem 1rem 1.55rem; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
+  .group::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: .45rem; background: var(--c); }
+  .group.offline::before { opacity: .35; }
+  .group .head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .7rem; min-width: 0; }
+  .group .name { font: 600 1.7rem/1.1 var(--head); }
+  .group .gid { font: 600 1.05rem/1 var(--mono); color: var(--ink-c); }
+  .group .st { flex-basis: 100%; display: flex; align-items: center; gap: .45rem; font: 500 .78rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+  .group .st::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: currentColor; }
+  .group .st.on { color: var(--ok); }
+  .group .st.on::before { box-shadow: 0 0 .5rem .1rem currentColor; }
+  .group .st.off { color: color-mix(in oklab, var(--bad) 70%, var(--muted)); }
+  .group .st.off::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .group .score { grid-area: score; display: flex; align-items: baseline; gap: .45rem; margin: -.2rem 0 -.5rem; }
+  .group .points { font: 700 4.4rem/.9 var(--head); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .group .unit { font: 500 .72rem/1 var(--text); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .group .tasks { grid-area: tasks; display: grid; grid-template-columns: repeat(3, minmax(0, auto)); gap: .6rem; }
+  .task { min-width: 0; padding-top: .55rem; border-top: .3rem solid var(--line-2); display: flex; align-items: center; gap: .4rem;
+          font: 500 .9rem/1.2 var(--text); color: var(--faint); white-space: nowrap; }
+  .task em { font: 600 .8rem/1 var(--mono); font-style: normal; }
+  .task b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+  .task i { flex: none; width: .9rem; height: .9rem; border: 1.5px solid var(--line-2); border-radius: 2px; position: relative; }
+  .task.done { border-top-color: var(--c); color: var(--ink); }
+  .task.done b { font-weight: 600; }
+  .task.done i { background: var(--c); border-color: var(--c); }
+  .task.done i::after { content: ""; position: absolute; left: 30%; top: 8%; width: 28%; height: 55%;  /* drawn tick */
+                        border: solid var(--bg); border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); }
+  /* the group's own text/emoji/colour; sized to the space left in the tile (container units) */
+  .group .show { --show: var(--c); grid-area: show; min-height: 3rem; container-type: size; display: flex; align-items: center; gap: .9rem; padding: .5rem 1.1rem;
+                 background: color-mix(in oklab, var(--show) 15%, var(--screen)); border-left: .3rem solid var(--show);
+                 color: oklch(from var(--show) max(l, .8) c h); font: 650 1.75rem/1.1 var(--head); overflow: hidden; }
+  .group .show .emoji { font-size: min(2.6rem, 95cqh); line-height: 1; }
+  .group .show .text { font-size: clamp(1.1rem, 44cqh, 1.75rem); min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .group .show.empty { background: transparent; border: 1px dashed var(--line-2); color: var(--faint); font: 400 1rem/1.2 var(--mono); }
+  .group .show.empty .text { font-size: 1rem; }
+  .group .last { grid-area: last; min-height: 2.5em; font: 400 .9rem/1.25 var(--text); color: var(--muted);
+                 display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .group .last::before { font: 700 .72rem/1 var(--mono); letter-spacing: .06em; padding: .18rem .35rem .14rem; margin-right: .55rem;
+                         border-radius: 2px; vertical-align: .08em; color: var(--bg); }
+  .group .last.ok::before { content: "OK"; background: var(--ok); }
+  .group .last.bad::before { content: "NIE"; background: var(--bad); }
+  .group .last.bad { color: var(--ink-2); }
+  .group.flash { animation: flash 1.2s ease-out; }
+  .group.flash .points { animation: pop .7s cubic-bezier(.2, .7, .3, 1); }
+  @keyframes flash { 0% { background: color-mix(in oklab, var(--c) 55%, var(--panel)); } 100% { background: var(--panel); } }
+  @keyframes pop { 0% { transform: scale(1); } 30% { transform: scale(1.22); color: var(--ink-c); } 100% { transform: scale(1); } }
+
+  /* --- feed and footer ---------------------------------------------------------- */
+  .log { display: flex; flex-direction: column; gap: .6rem; min-height: 0; }
+  .feed { height: 8.7rem; overflow: auto; font: 400 .85rem/1.6 var(--mono); scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+  .feed div { display: grid; grid-template-columns: 6.2em 3.6em 2.6em minmax(0, 1fr); gap: .8em; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .feed .t { color: var(--faint); }
+  .feed .k { font-weight: 700; color: var(--muted); }
+  .feed .ok .k { color: var(--ok); }
+  .feed .bad .k { color: var(--bad); }
+  .feed .g { font-weight: 600; color: oklch(from var(--c, #A3ACBE) max(l, .78) c h); }
+  .feed .x { overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+  .feed .claim .x { color: var(--muted); }
+  footer { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .75rem 1.6rem; border-top: 1px solid var(--line); }
+  #replays { display: flex; flex-wrap: wrap; gap: .4rem; }
+  #replays button { font: 500 .8rem/1 var(--mono); padding: .5rem .7rem; }
+  #reset { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, transparent); }
+  #reset:hover { background: var(--bad); color: var(--bg); border-color: var(--bad); }
+  a { color: var(--muted); font-size: .85rem; text-underline-offset: .2em; }
+  a:hover { color: var(--accent); }
+  #confetti { position: fixed; inset: 0; pointer-events: none; width: 100vw; height: 100vh; }
+
+  /* 4:3 projectors (1024x768): narrower hand view, task names under their marks */
+  @media (max-aspect-ratio: 3/2) {
+    :root { --handw: min(calc((100vh - 23rem) * 4 / 3), 36vw); }
+    .task { flex-wrap: wrap; row-gap: .3rem; }
+    .task b { flex-basis: 100%; }
+    .readout b { font-size: 1.4rem; }
+    #rate { font-size: 1.05rem; }
+  }
+  @media (max-width: 900px) {
+    body { height: auto; }
+    main { grid-template-columns: 1fr; }
+    .groups { grid-template-columns: 1fr; grid-auto-rows: auto; }
+    .server { padding-left: 0; border-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>GestMQ</h1><span class="tag">lab</span></div>
+  <dl class="server">
+    <div><dt class="label">Serwer</dt><dd id="addr">…</dd></div>
+    <div><dt class="label">Zestaw dla grup</dt><dd id="kit">…</dd></div>
+  </dl>
+  <span class="spacer"></span>
+  <div class="modes"><span class="label">Tryb</span><span id="modes" class="seg"></span></div>
+  <span id="conn" class="chip off">rozłączony</span>
+</header>
+
+<main>
+  <section class="hand">
+    <h2>Dłoń z kamery<span class="sub">21 punktów przez MQTT, bez obrazu</span></h2>
+    <div class="viewport"><div class="canvas-wrap">
+      <canvas id="hand"></canvas>
+      <div id="nohand" class="nohand">czekam na dane z kamery…</div>
+    </div></div>
+    <div class="readout">
+      <div><span>MediaPipe</span><b id="gesture">—</b></div>
+      <div><span>Palce (wzorzec)</span><b id="count">—</b></div>
+      <div><span>Strumień</span><b id="rate">—</b></div>
+    </div>
+    <div class="legend"><span class="up">palec wyprostowany</span><span class="down">zgięty</span><span class="trail">ślad wskazującego</span></div>
+    <div class="instr">
+      <span class="label">Szczypanie</span><div class="meter" title="kciuk–wskazujący"><i id="pinch"></i></div>
+      <span class="label">LED-y grup</span><span id="leds" class="leds"></span>
+    </div>
+  </section>
+
+  <section class="board">
+    <div id="groups" class="groups"></div>
+    <section class="log">
+      <h2>Zgłoszenia i odpowiedzi</h2>
+      <div id="feed" class="feed"></div>
+    </section>
+  </section>
+</main>
+
+<footer>
+  <span class="label">Odtwórz nagraną dłoń</span><span id="replays"></span>
+  <span class="spacer"></span>
+  <button id="reset">Zeruj punkty</button>
+  <a href="index.html">widok techniczny</a>
+</footer>
+<canvas id="confetti"></canvas>
+
+<script src="mqtt.min.js"></script>
+<script>
+"use strict";
+const params = new URLSearchParams(location.search);
+const brokerUrl = "ws://" + (params.get("broker") || (location.hostname || "localhost") + ":9001");
+const MODES = [["slides", "Wykład"], ["media", "Media"], ["lab", "Lab"]];
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+               [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const FINGERS = {thumb: [1,2,3,4], index: [5,6,7,8], middle: [9,10,11,12], ring: [13,14,15,16], pinky: [17,18,19,20]};
+const $ = (id) => document.getElementById(id);
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const time = () => new Date().toLocaleTimeString("pl-PL");
+
+const state = { info: null, scores: {}, status: {}, shows: {}, last: {}, mode: null,
+                hand: null, handAt: 0, trail: [], stream: [], leds: [] };
+
+// --- finger count: same rules as gestmq/reference.py --------------------
+function px(h, i) { return [h.lm[i][0] * (h.w || 640), h.lm[i][1] * (h.h || 480)]; }
+function dist(h, a, b) { const p = px(h, a), q = px(h, b); return Math.hypot(p[0] - q[0], p[1] - q[1]); }
+function isUp(h, finger) {
+  const j = FINGERS[finger];
+  if (finger === "thumb") return dist(h, j[3], 17) > dist(h, j[2], 17);
+  return dist(h, 0, j[3]) > dist(h, 0, j[1]);
+}
+function fingersUp(h) { return Object.keys(FINGERS).filter((f) => isUp(h, f)); }
+
+// --- hand canvas ------------------------------------------------------------
+function drawHand() {
+  const c = $("hand"), ctx = c.getContext("2d");
+  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, r.width, r.height);
+  const now = performance.now();
+  const h = state.hand && now - state.handAt < 1500 ? state.hand : null;
+  $("nohand").style.display = h ? "none" : "grid";
+
+  // pointer trail (index fingertip while pointing)
+  state.trail = state.trail.filter((p) => now - p.t < 2500);
+  ctx.lineCap = "round";
+  for (let i = 1; i < state.trail.length; i++) {
+    const a = state.trail[i - 1], b = state.trail[i];
+    if (b.t - a.t > 300) continue;
+    ctx.strokeStyle = css("--accent");
+    ctx.globalAlpha = 1 - (now - b.t) / 2500;
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(a.x * r.width, a.y * r.height); ctx.lineTo(b.x * r.width, b.y * r.height); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  if (!h) { requestAnimationFrame(drawHand); return; }
+
+  const up = new Set(fingersUp(h));
+  const P = h.lm.map((p) => [p[0] * r.width, p[1] * r.height]);
+  ctx.strokeStyle = css("--bone"); ctx.lineWidth = 3.5;
+  for (const [a, b] of BONES) { ctx.beginPath(); ctx.moveTo(...P[a]); ctx.lineTo(...P[b]); ctx.stroke(); }
+  for (let i = 0; i < 21; i++) {
+    const tip = [4, 8, 12, 16, 20].indexOf(i);
+    const finger = tip >= 0 ? Object.keys(FINGERS)[tip] : null;
+    ctx.fillStyle = finger ? (up.has(finger) ? css("--ok") : css("--bad")) : css("--ink");
+    ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = finger ? 16 : 0;
+    ctx.beginPath(); ctx.arc(P[i][0], P[i][1], finger ? 9 : 4.5, 0, 2 * Math.PI); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = css("--muted"); ctx.font = "500 13px 'JetBrains Mono', monospace";
+  ctx.fillText((h.hand || "") + " · klatka " + h.frame, 22, r.height - 22);
+  requestAnimationFrame(drawHand);
+}
+
+function onHand(msg, bytes) {
+  const now = performance.now();
+  state.stream.push({ t: now, n: bytes });
+  state.stream = state.stream.filter((s) => now - s.t < 2000);
+  if (!msg.lm) {
+    state.hand = null; $("gesture").textContent = "—"; $("count").textContent = "—"; $("pinch").style.width = "0";
+    return;
+  }
+  state.hand = msg; state.handAt = now;
+  $("gesture").textContent = msg.gesture && msg.gesture !== "None" ? msg.gesture : "—";
+  const up = fingersUp(msg);
+  $("count").textContent = up.length;
+  const pinch = dist(msg, 4, 8) / (dist(msg, 0, 9) || 1);
+  $("pinch").style.width = Math.max(0, Math.min(100, (1 - (pinch - 0.1) / 0.9) * 100)) + "%";
+  if (msg.gesture === "Pointing_Up" || (up.length === 1 && up[0] === "index")) {
+    state.trail.push({ t: now, x: msg.lm[8][0], y: msg.lm[8][1] });
+  }
+}
+
+setInterval(() => {
+  const s = state.stream, secs = 2;
+  if (!s.length) { $("rate").textContent = "—"; return; }
+  const avg = s.reduce((a, b) => a + b.n, 0) / s.length;
+  $("rate").textContent = Math.round(s.length / secs) + "/s · " + (avg / 1024).toFixed(1) + " KB";
+}, 500);
+
+// --- groups -------------------------------------------------------------------
+function plural(n) { return n === 1 ? "1 palec" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? n + " palce" : n + " palców"; }
+
+function renderGroups() {
+  const groups = (state.info && state.info.groups) || [];
+  const box = $("groups");
+  if (box.childElementCount !== groups.length) {
+    box.textContent = "";
+    groups.forEach((g) => {
+      const el = document.createElement("article");
+      el.className = "group"; el.id = "group-" + g.id; el.style.setProperty("--c", g.color);
+      el.innerHTML = '<div class="head"><span class="name"></span><span class="gid"></span><span class="st"></span></div>' +
+        '<div class="score"><span class="points">0</span><span class="unit">pkt</span></div><div class="tasks"></div>' +
+        '<div class="show"><span class="emoji"></span><span class="text"></span></div><div class="last"></div>';
+      box.appendChild(el);
+    });
+    renderLeds();
+  }
+  groups.forEach((g) => {
+    const el = $("group-" + g.id); if (!el) return;
+    const score = state.scores[g.id] || { points: 0, done: {} };
+    const online = state.status[g.id] === "online";
+    el.querySelector(".name").textContent = g.name;
+    el.querySelector(".gid").textContent = g.id;
+    el.classList.toggle("offline", !online);
+    const st = el.querySelector(".st");
+    st.className = "st " + (online ? "on" : "off"); st.textContent = online ? "online" : "offline";
+    el.querySelector(".points").textContent = score.points;
+    const d = (t, n) => '<span class="task' + (score.done && score.done[t] ? " done" : "") + '"><i></i><em>' + n + "</em><b></b></span>";
+    el.querySelector(".tasks").innerHTML = d("hello", 1) + d("builtin", 2) + d("fingers", 3);
+    const bs = el.querySelectorAll(".tasks b"); bs[0].textContent = "połączenie"; bs[1].textContent = g.builtin; bs[2].textContent = plural(g.fingers);
+    const show = state.shows[g.id];
+    el.querySelector(".emoji").textContent = show ? show.emoji || "" : "";
+    el.querySelector(".text").textContent = show ? show.text || "" : "czekam na grupę…";
+    const showEl = el.querySelector(".show");
+    showEl.classList.toggle("empty", !show);
+    showEl.style.setProperty("--show", show && show.color && CSS.supports("color", show.color) ? show.color : "");
+    const last = state.last[g.id], lastEl = el.querySelector(".last");
+    lastEl.className = "last" + (last ? (last.ok ? " ok" : " bad") : "");
+    lastEl.textContent = last ? last.task + ": " + last.reason +
+      (last.latency_ms != null ? " · " + Math.round(last.latency_ms) + " ms od klatki" : "") : "";
+  });
+}
+
+function flash(id) {
+  const el = $("group-" + id); if (!el) return;
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+}
+
+function onResult(group, msg) {
+  state.last[group] = msg;
+  if (msg.ok && msg.show && (msg.show.text || msg.show.emoji)) { state.shows[group] = msg.show; flash(group); }
+  renderGroups();
+  feed(msg.ok ? "ok" : "bad", group, msg.task + ": " + msg.reason + (msg.points ? " (+" + msg.points + ")" : ""));
+}
+
+function feed(kind, group, text) {
+  const line = document.createElement("div");
+  line.className = kind;
+  const g = ((state.info && state.info.groups) || []).find((x) => x.id === group);
+  if (g) line.style.setProperty("--c", g.color);
+  [[time(), "t"], [{ ok: "OK", bad: "NIE", claim: "ZGŁ" }[kind], "k"], [group, "g"], [text, "x"]].forEach(([s, cls]) => {
+    const span = document.createElement("span"); span.className = cls; span.textContent = s; line.appendChild(span);
+  });
+  const f = $("feed"); f.prepend(line);
+  while (f.childNodes.length > 40) f.removeChild(f.lastChild);
+}
+
+// --- LEDs (mirror of gestmq/led/cmd) ------------------------------------------
+function renderLeds() {
+  const groups = (state.info && state.info.groups) || [];
+  const box = $("leds"); box.textContent = "";
+  state.leds = groups.map((g) => {
+    const el = document.createElement("span");
+    el.className = "led"; el.style.color = g.color; el.dataset.id = g.id; el.title = g.name;
+    box.appendChild(el); return el;
+  });
+}
+function ledCommand(msg) {
+  const targets = msg.led == null ? state.leds.map((_, i) => i) : [msg.led];
+  targets.forEach((i) => {
+    const el = state.leds[i]; if (!el) return;
+    if (msg.action === "blink") {
+      const times = msg.times || 2;
+      for (let k = 0; k < times; k++) {
+        setTimeout(() => el.classList.add("lit"), k * 300);
+        setTimeout(() => el.classList.remove("lit"), k * 300 + 150);
+      }
+    } else if (msg.action === "on") el.classList.add("lit");
+    else if (msg.action === "off") el.classList.remove("lit");
+    else if (msg.action === "toggle") el.classList.toggle("lit");
+  });
+}
+
+// --- confetti for Victory (demo) ------------------------------------------------
+function confetti() {
+  const c = $("confetti"), ctx = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const colors = ["#e5484d", "#f5a524", "#30a46c", "#3e63dd", "#8e4ec6"];
+  const parts = Array.from({ length: 160 }, () => ({
+    x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 14 - 4,
+    s: 5 + Math.random() * 6, c: colors[(Math.random() * colors.length) | 0], r: Math.random() * 6 }));
+  const start = performance.now();
+  (function step(t) {
+    ctx.clearRect(0, 0, c.width, c.height);
+    parts.forEach((p) => { p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.r += 0.1;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6); ctx.restore(); });
+    if (t - start < 2500) requestAnimationFrame(step); else ctx.clearRect(0, 0, c.width, c.height);
+  })(start);
+}
+
+// --- header --------------------------------------------------------------------
+function renderInfo() {
+  const info = state.info; if (!info) return;
+  const addrs = info.addresses || [];
+  $("addr").textContent = addrs.map((a) => a === "10.42.0.1" ? a + " (Wi-Fi GestMQ)" : a).join(" · ") || "?";
+  const main = addrs.find((a) => a !== "10.42.0.1") || addrs[0] || location.hostname;
+  $("kit").textContent = "http://" + main + ":" + (info.http_port || 8080) + (info.kit || "/kit/");
+  const box = $("replays"); box.textContent = "";
+  (info.samples || []).forEach((name) => {
+    const b = document.createElement("button"); b.textContent = name.replace("_", " ");
+    b.onclick = () => client.publish("gestmq/lab/control", JSON.stringify({ v: 1, ts: Date.now(), src: "dashboard", action: "replay", sample: name }), { qos: 1 });
+    box.appendChild(b); box.append(" ");
+  });
+}
+function renderModes() {
+  const box = $("modes"); box.textContent = "";
+  MODES.forEach(([id, label]) => {
+    const b = document.createElement("button"); b.textContent = label;
+    if (state.mode === id) b.className = "active";
+    b.onclick = () => client.publish("gestmq/mapper/control", JSON.stringify({ v: 1, ts: Date.now(), src: "dashboard", mode: id }), { qos: 1 });
+    box.appendChild(b); box.append(" ");
+  });
+}
+
+// --- MQTT ------------------------------------------------------------------------
+const client = mqtt.connect(brokerUrl, { protocolVersion: 5, clientId: "gestmq-lab-view-" + Math.random().toString(16).slice(2, 8), reconnectPeriod: 2000 });
+client.on("connect", () => {
+  $("conn").className = "chip on"; $("conn").textContent = "połączony";
+  client.subscribe([
+    { topic: "gestmq/detector/hand", qos: 0 }, { topic: "gestmq/detector/gesture", qos: 1 },
+    { topic: "gestmq/lab/info", qos: 1 }, { topic: "gestmq/lab/scores", qos: 1 },
+    { topic: "gestmq/+/result", qos: 1 }, { topic: "gestmq/+/claim", qos: 1 }, { topic: "gestmq/+/status", qos: 1 },
+    { topic: "gestmq/mapper/mode", qos: 1 }, { topic: "gestmq/led/cmd", qos: 1 },
+  ].map((s) => s.topic), { qos: 1 });
+});
+client.on("close", () => { $("conn").className = "chip off"; $("conn").textContent = "rozłączony, ponawiam…"; });
+
+client.on("message", (topic, payload) => {
+  const text = payload.toString();
+  const [, who, kind] = topic.split("/");
+  if (kind === "status") { state.status[who] = text; renderGroups(); return; }
+  let msg; try { msg = JSON.parse(text); } catch (e) { return; }
+  if (topic === "gestmq/detector/hand") onHand(msg, payload.length);
+  else if (topic === "gestmq/detector/gesture") { if (msg.gesture === "Victory") confetti(); }
+  else if (topic === "gestmq/lab/info") { state.info = msg; renderInfo(); renderGroups(); }
+  else if (topic === "gestmq/lab/scores") { state.scores = msg.scores || {}; renderGroups(); }
+  else if (topic === "gestmq/mapper/mode") { state.mode = msg.mode; renderModes(); }
+  else if (topic === "gestmq/led/cmd") ledCommand(msg);
+  else if (kind === "result") onResult(who, msg);
+  else if (kind === "claim") feed("claim", who, "zgłasza " + msg.task + (msg.frame ? " (klatka " + msg.frame + ")" : ""));
+});
+
+$("reset").onclick = () => {
+  if (confirm("Wyzerować punkty wszystkich grup?"))
+    client.publish("gestmq/lab/control", JSON.stringify({ v: 1, ts: Date.now(), src: "dashboard", action: "reset" }), { qos: 1 });
+};
+renderModes();
+requestAnimationFrame(drawHand);
+</script>
+</body>
+</html>
