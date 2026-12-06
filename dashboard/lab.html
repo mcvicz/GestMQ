@@ -10,9 +10,9 @@
 <title>GestMQ Lab</title>
 <style>
   /* Projector view of the lab (ui.css holds the shared design system). One screen at 1920x1080
-     and 1440x900, no scrolling: header, KPI row, then [groups / points chart + feed] | [hand / claims chart].
+     and 1440x900, no scrolling: header, KPI row, then [groups / points chart + feed] | [hand, a third of the width].
      Charts are hand-written SVG over data kept in memory since the page was opened. */
-  :root { --side: 29rem; --bone: rgba(220, 226, 238, .42); }
+  :root { --side: 38vw; --bone: rgba(220, 226, 238, .42); }
   html, body { height: 100%; }
   body { overflow: hidden; }
   .app { height: 100vh; }
@@ -66,14 +66,14 @@
 
   /* --- main area -------------------------------------------------------------------- */
   .main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); gap: var(--gap); min-height: 0; }
-  .left { display: grid; grid-template-rows: minmax(0, 2.15fr) minmax(0, 1fr); gap: var(--gap); min-height: 0; min-width: 0; }
-  .right { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); min-height: 0; min-width: 0; }
+  .left { display: grid; grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--gap); min-height: 0; min-width: 0; }
+  .right { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
 
   /* --- group cards ---------------------------------------------------------------- */
   .groups { display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); min-height: 0; }
   .group { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto auto;
            grid-template-areas: "head score" "prog score" "show show" "last last"; gap: .6rem 1rem; overflow: hidden;
-           padding: 1rem 1.25rem .95rem; transition: border-color .3s; }
+           padding: .8rem 1.05rem .75rem; transition: border-color .25s, background-color .25s, box-shadow .25s; }
   .g-head { grid-area: head; display: flex; align-items: center; gap: .75rem; min-width: 0; }
   .avatar { flex: none; width: 2.35rem; height: 2.35rem; border-radius: .75rem; display: grid; place-items: center;
             background: var(--c); color: var(--on-c, #fff); font: 700 .85rem/1 var(--font); letter-spacing: .01em; }
@@ -83,15 +83,15 @@
   .g-name .gid { font: 500 .85rem/1 var(--font); color: var(--muted); }
   .g-head .pill { margin-left: .2rem; }
   .g-prog { grid-area: prog; display: flex; align-items: center; gap: 1.1rem; min-width: 0; min-height: 0; }
-  .ring { position: relative; flex: none; width: 4.3rem; height: 4.3rem; }
+  .ring { position: relative; flex: none; width: 3.5rem; height: 3.5rem; }
   .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
   .ring .track { stroke: var(--card-3); }
   .ring .arc { stroke: var(--c); transition: stroke-dashoffset .6s cubic-bezier(.3, .7, .3, 1); }
   .ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-  .ring b { font: 650 1.12rem/1 var(--font); font-variant-numeric: tabular-nums; }
+  .ring b { font: 650 .95rem/1 var(--font); font-variant-numeric: tabular-nums; }
   .ring small { display: block; margin-top: .15rem; font: 500 .62rem/1 var(--font); color: var(--muted); }
-  .tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: .42rem; min-width: 0; }
-  .task { display: flex; align-items: center; gap: .55rem; min-width: 0; font: 500 .9rem/1.15 var(--font); color: var(--muted); white-space: nowrap; }
+  .tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; min-width: 0; }
+  .task { display: flex; align-items: center; gap: .55rem; min-width: 0; font: 500 .84rem/1.15 var(--font); color: var(--muted); white-space: nowrap; }
   .task i { flex: none; position: relative; width: 1.05rem; height: 1.05rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--faint); }
   .task em { font-style: normal; font-weight: 500; color: var(--faint); width: .6rem; }
   .task b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
@@ -101,21 +101,28 @@
   .task.done i::after { content: ""; position: absolute; left: 36%; top: 20%; width: 24%; height: 44%;
                         border: solid var(--on-c, #fff); border-width: 0 2px 2px 0; transform: rotate(42deg); }
   .g-score { grid-area: score; align-self: center; text-align: right; padding-top: .2rem; }
-  .g-score .points { display: inline-block; font: 650 3.9rem/.95 var(--font); letter-spacing: -.045em; font-variant-numeric: tabular-nums; transform-origin: right center; }
+  .g-score .points { display: inline-block; font: 650 3rem/.95 var(--font); letter-spacing: -.045em; font-variant-numeric: tabular-nums; transform-origin: right center; }
   .g-score .unit { margin-left: .3rem; font: 500 .9rem/1 var(--font); color: var(--muted); }
   .g-score .counts { margin-top: .55rem; font: 400 .78rem/1.2 var(--font); color: var(--muted); white-space: nowrap; }
   .g-score .counts b { font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   /* the group's own text/emoji/colour */
-  .show { --show: var(--c); grid-area: show; display: flex; align-items: center; gap: .7rem; min-width: 0; height: 2.55rem; padding: 0 .9rem;
+  .show { --show: var(--c); grid-area: show; display: flex; align-items: center; gap: .7rem; min-width: 0; height: 2.2rem; padding: 0 .9rem;
           border-radius: .75rem; background: color-mix(in oklab, var(--show) 16%, var(--card)); overflow: hidden;
-          color: oklch(from var(--show) max(l, .82) c h); font: 600 1.15rem/1.1 var(--font); }
-  .show .emoji { font-size: 1.45rem; line-height: 1; }
+          color: oklch(from var(--show) max(l, .82) c h); font: 600 1.05rem/1.1 var(--font); }
+  .show .emoji { font-size: 1.3rem; line-height: 1; }
   .show .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .show.empty { background: var(--card-2); color: var(--faint); font: 400 .88rem/1.1 var(--font); }
-  .last { grid-area: last; display: flex; align-items: center; gap: .6rem; min-width: 0; height: 1.35rem;
-          font: 400 .84rem/1.2 var(--font); color: var(--muted); }
+  .last { grid-area: last; display: flex; align-items: center; gap: .6rem; min-width: 0; height: 1.3rem;
+          font: 400 .8rem/1.2 var(--font); color: var(--muted); }
   .last .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .last.bad .txt { color: var(--ink-2); }
+  /* the camera sees this group's gesture right now (computed here from the hand stream, also for offline groups) */
+  .group.live { border-color: color-mix(in oklab, var(--c) 75%, transparent); background-color: color-mix(in oklab, var(--c) 10%, var(--card));
+                box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 45%, transparent), 0 0 2.2rem color-mix(in oklab, var(--c) 18%, transparent); }
+  .task.live { color: var(--ink); }
+  .task.live b { font-weight: 650; }
+  .task.live i { background: color-mix(in oklab, var(--c) 35%, transparent); box-shadow: inset 0 0 0 2px var(--c); }
+  .task.done.live i { background: var(--c); box-shadow: 0 0 0 .22rem color-mix(in oklab, var(--c) 35%, transparent); }
   .group.flash { animation: flash 1.4s ease-out; }
   .group.flash .points { animation: pop .7s cubic-bezier(.2, .7, .3, 1); }
   @keyframes flash { 0% { border-color: var(--c); background: color-mix(in oklab, var(--c) 13%, var(--card)); }
@@ -124,7 +131,6 @@
 
   /* --- charts ----------------------------------------------------------------------- */
   .charts { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--gap); min-height: 0; }
-  .legend i.hatch { background: repeating-linear-gradient(135deg, var(--ink-2) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1px var(--ink-2); }
   .chart { display: flex; flex-direction: column; padding-bottom: .9rem; }
   .chart .card-head { margin-bottom: .5rem; }
   .plot { position: relative; flex: 1 1 0; min-height: 0; }
@@ -136,22 +142,22 @@
   .xl { fill: var(--ink-2); font: 500 .8rem var(--font); }
 
   /* --- hand card ------------------------------------------------------------------- */
-  .hand { display: flex; flex-direction: column; gap: .75rem; }
+  .hand { display: flex; flex-direction: column; gap: .75rem; min-height: 0; }
   .hand .card-head { margin-bottom: 0; }
-  .canvas-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: .85rem; overflow: hidden;
+  .canvas-wrap { position: relative; flex: 1 1 0; min-height: 12rem; border-radius: .85rem; overflow: hidden;
                  background: radial-gradient(120% 90% at 50% 40%, #191D25, #12151B); border: 1px solid var(--line); }
   #hand { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .nohand { position: absolute; inset: 0; display: grid; place-content: center; gap: .6rem; justify-items: center;
-            color: var(--muted); font: 400 .9rem/1.3 var(--font); text-align: center; }
-  .nohand svg { width: 2rem; height: 2rem; color: var(--faint); }
+  .nohand { position: absolute; inset: 0; display: grid; place-content: center; gap: .7rem; justify-items: center;
+            color: var(--muted); font: 400 1rem/1.3 var(--font); text-align: center; }
+  .nohand svg { width: 2.6rem; height: 2.6rem; color: var(--faint); }
   .hand-key { display: grid; gap: .32rem; font: 500 .72rem/1 var(--font); color: var(--muted); }
   .hand-key span { display: inline-flex; align-items: center; gap: .35rem; }
   .hand-key i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--c); }
   .hand-key i.bar { width: .9rem; height: .22rem; border-radius: 1rem; }
-  .readout { display: grid; grid-template-columns: 1.25fr .8fr 1.15fr; gap: .8rem; }
+  .readout { display: grid; grid-template-columns: 1.3fr .9fr 1.2fr; gap: .8rem; }
   .readout > div { min-width: 0; padding: .55rem .75rem .6rem; background: var(--card-2); border-radius: .75rem; }
   .readout .label { font-size: .74rem; margin-bottom: .3rem; white-space: nowrap; }
-  .readout b { display: block; font: 600 1.22rem/1.15 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .readout b { display: block; font: 600 1.35rem/1.15 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #count { color: var(--accent-ink); }
   .meter { height: .5rem; margin-top: .45rem; border-radius: 1rem; background: var(--card-3); overflow: hidden; }
   .meter i { display: block; height: 100%; width: 0; border-radius: 1rem; background: var(--accent); transition: width .1s; }
@@ -184,14 +190,14 @@
 
   /* 4:3 projectors (1024x768): narrower hand column */
   @media (max-aspect-ratio: 3/2) {
-    :root { --side: 23rem; }
+    :root { --side: 36vw; }
     .title { display: none; }
     .connect dd { font-size: 1.35rem; }
     .modes > .label { display: none; }
     .kpi .spark { width: 4rem; }
     .ring, .g-name .gid { display: none; }
     .group { grid-template-areas: "head head" "prog score" "show show" "last last"; }
-    .g-score .points { font-size: 3rem; }
+    .g-score .points { font-size: 2.5rem; }
     .hand-key { display: none; }
     .readout { gap: .5rem; }
     .readout b { font-size: 1rem; }
@@ -206,6 +212,7 @@
     .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .main, .left, .charts { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
     .right { grid-template-rows: none; }
+    .canvas-wrap { flex: none; aspect-ratio: 4 / 3; }
     .groups { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
     .chart { height: 18rem; }
     .feedcard { height: 22rem; }
@@ -288,7 +295,7 @@
 
       <div class="right">
         <article class="card hand">
-          <div class="card-head"><div><h2 class="card-title">Dłoń z kamery</h2><p class="card-sub">21 punktów przez MQTT, bez obrazu</p></div><span class="spacer"></span>
+          <div class="card-head"><div><h2 class="card-title">Dłoń z kamery</h2><p class="card-sub">21 punktów przez MQTT, bez obrazu z kamery</p></div><span class="spacer"></span>
             <div class="hand-key"><span><i style="--c: var(--ok)"></i>palec wyprostowany</span><span><i style="--c: var(--bad)"></i>palec zgięty</span><span><i class="bar" style="--c: var(--accent)"></i>ślad wskazującego</span></div></div>
           <div class="canvas-wrap">
             <canvas id="hand"></canvas>
@@ -297,17 +304,12 @@
           <div class="readout">
             <div><div class="label">Gest (MediaPipe)</div><b id="gesture">—</b></div>
             <div><div class="label">Palce (wzorzec)</div><b id="count">—</b></div>
-            <div><div class="pinch-row"><span class="label">Szczypanie</span><b id="pinch-val" class="label">—</b></div>
-              <div class="meter" title="kciuk–wskazujący"><i id="pinch"></i></div></div>
+            <div title="Kciuk dotyka palca wskazującego = 100%"><div class="pinch-row"><span class="label">Perfect</span><b id="pinch-val" class="label">—</b></div>
+              <div class="meter"><i id="pinch"></i></div></div>
           </div>
           <div class="leds-row"><span class="label">LED-y grup</span><span id="leds" class="leds"></span></div>
         </article>
 
-        <article class="card chart bars">
-          <div class="card-head"><div><h2 class="card-title">Zgłoszenia</h2><p class="card-sub">poprawne i błędne, na grupę</p></div>
-            <span class="spacer"></span><div class="legend"><span><i class="sq" style="--c: var(--ink-2)"></i>poprawne</span><span><i class="sq hatch"></i>błędne</span></div></div>
-          <div class="plot" id="bars"></div>
-        </article>
       </div>
     </section>
   </div>
@@ -334,7 +336,8 @@ const safeColor = (c) => typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c) ? 
 const groupsList = () => (state.info && Array.isArray(state.info.groups) ? state.info.groups : []);
 
 const state = { info: null, scores: {}, status: {}, shows: {}, last: {}, mode: null,
-                hand: null, handAt: 0, trail: [], stream: [], leds: [],
+                hand: null, handAt: 0, frameW: 640, frameH: 480, trail: [], stream: [], leds: [],
+                live: {}, streak: {}, victory: 0,
                 msgs: [], latencies: [], history: [], okHist: [], fps: [], kb: [], mps: [] };
 
 // --- finger count: same rules as gestmq/reference.py --------------------
@@ -354,13 +357,19 @@ function readColors() { ["--accent", "--bone", "--ok", "--bad", "--ink-2", "--mu
 function drawHand() {
   const c = $("hand"), ctx = c.getContext("2d");
   const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  const cw = Math.round(r.width * dpr), ch = Math.round(r.height * dpr);
+  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, r.width, r.height);
   const now = performance.now();
   const h = state.hand && now - state.handAt < 1500 ? state.hand : null;
   $("nohand").style.display = h ? "none" : "grid";
-  const k = r.width / 480;  // line widths follow the canvas size
+  // the camera frame, letterboxed: landmarks are fractions of it
+  const fit = Math.min(r.width / state.frameW, r.height / state.frameH);
+  const bw = state.frameW * fit, bh = state.frameH * fit, ox = (r.width - bw) / 2, oy = (r.height - bh) / 2;
+  const k = bw / 480;  // line widths follow the frame size
+  ctx.strokeStyle = "rgba(255, 255, 255, .06)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(ox + .5, oy + .5, bw - 1, bh - 1, .6 * rem()); ctx.stroke();
 
   // pointer trail (index fingertip while pointing)
   state.trail = state.trail.filter((p) => now - p.t < 2500);
@@ -371,13 +380,13 @@ function drawHand() {
     ctx.strokeStyle = C["--accent"];
     ctx.globalAlpha = 1 - (now - b.t) / 2500;
     ctx.lineWidth = 5 * k;
-    ctx.beginPath(); ctx.moveTo(a.x * r.width, a.y * r.height); ctx.lineTo(b.x * r.width, b.y * r.height); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox + a.x * bw, oy + a.y * bh); ctx.lineTo(ox + b.x * bw, oy + b.y * bh); ctx.stroke();
   }
   ctx.globalAlpha = 1;
   if (!h) { requestAnimationFrame(drawHand); return; }
 
   const up = new Set(fingersUp(h));
-  const P = h.lm.map((p) => [p[0] * r.width, p[1] * r.height]);
+  const P = h.lm.map((p) => [ox + p[0] * bw, oy + p[1] * bh]);
   ctx.strokeStyle = C["--bone"]; ctx.lineWidth = 3 * k; ctx.lineJoin = "round";
   for (const [a, b] of BONES) { ctx.beginPath(); ctx.moveTo(...P[a]); ctx.lineTo(...P[b]); ctx.stroke(); }
   for (let i = 0; i < 21; i++) {
@@ -390,7 +399,7 @@ function drawHand() {
     ctx.beginPath(); ctx.arc(P[i][0], P[i][1], rad, 0, 2 * Math.PI); ctx.fill();
   }
   ctx.fillStyle = C["--muted"]; ctx.font = "500 " + Math.round(.74 * rem()) + "px Inter, system-ui, sans-serif";
-  ctx.fillText((h.hand || "") + " · klatka " + h.frame, .8 * rem(), r.height - .8 * rem());
+  ctx.fillText((h.hand || "") + " · klatka " + h.frame, ox + .8 * rem(), oy + bh - .8 * rem());
   requestAnimationFrame(drawHand);
 }
 
@@ -401,9 +410,11 @@ function onHand(msg, bytes) {
   if (!msg.lm) {
     state.hand = null; $("gesture").textContent = "—"; $("count").textContent = "—";
     $("pinch").style.width = "0"; $("pinch-val").textContent = "—";
+    liveMatch(null);
     return;
   }
   state.hand = msg; state.handAt = now;
+  if (msg.w && msg.h) { state.frameW = msg.w; state.frameH = msg.h; }
   $("gesture").textContent = msg.gesture && msg.gesture !== "None" ? msg.gesture : "—";
   const up = fingersUp(msg);
   $("count").textContent = up.length;
@@ -414,7 +425,41 @@ function onHand(msg, bytes) {
   if (msg.gesture === "Pointing_Up" || (up.length === 1 && up[0] === "index")) {
     state.trail.push({ t: now, x: msg.lm[8][0], y: msg.lm[8][1] });
   }
+  liveMatch(msg, up.length);
 }
+
+// --- live match: which group's gesture is in front of the camera right now -----------
+// Same rules as the lab server (MediaPipe gesture with enough score, finger count from the
+// reference), so a tile lights up when that group's program could score, online or not.
+// Two frames in a row switch it on, it stays on 0.6 s after the last match: no flicker.
+const MIN_SCORE = 0.55, LIVE_FRAMES = 2, LIVE_HOLD_MS = 600, VICTORY_FRAMES = 3, VICTORY_PAUSE_MS = 4000;
+function liveMatch(msg, count) {
+  const now = performance.now();
+  const strong = !!(msg && msg.gesture && (msg.score == null || msg.score >= MIN_SCORE));
+  groupsList().forEach((g) => {
+    [["builtin", strong && msg.gesture === g.builtin], ["fingers", !!msg && count === g.fingers]].forEach(([task, hit]) => {
+      const key = g.id + "/" + task;
+      state.streak[key] = hit ? (state.streak[key] || 0) + 1 : 0;
+      if (state.streak[key] >= LIVE_FRAMES) (state.live[g.id] = state.live[g.id] || {})[task] = now + LIVE_HOLD_MS;
+    });
+  });
+  state.streak.victory = strong && msg.gesture === "Victory" ? (state.streak.victory || 0) + 1 : 0;
+  if (state.streak.victory >= VICTORY_FRAMES) victory();
+  renderLive();
+}
+function liveTasks(id) {
+  const now = performance.now(), l = state.live[id] || {};
+  return ["builtin", "fingers"].filter((t) => l[t] > now);
+}
+function applyLive(el, g) {
+  const tasks = liveTasks(g.id);
+  el.classList.toggle("live", tasks.length > 0);
+  el.querySelectorAll(".task").forEach((li) => li.classList.toggle("live", tasks.includes(li.dataset.t)));
+}
+function renderLive() {
+  groupsList().forEach((g) => { const el = $("group-" + g.id); if (el) applyLive(el, g); });
+}
+setInterval(renderLive, 150);
 
 // --- groups -------------------------------------------------------------------
 function plural(n) { return n === 1 ? "1 palec" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? n + " palce" : n + " palców"; }
@@ -461,7 +506,7 @@ function renderGroups() {
     const done = ["hello", "builtin", "fingers"].filter((t) => score.done && score.done[t]).length;
     el.querySelector(".rv").textContent = done + "/3";
     el.querySelector(".arc").setAttribute("stroke-dashoffset", String(RING * (1 - done / 3)));
-    const d = (t, n) => '<li class="task' + (score.done && score.done[t] ? " done" : "") + '"><i></i><em>' + n + "</em><b></b></li>";
+    const d = (t, n) => '<li class="task' + (score.done && score.done[t] ? " done" : "") + '" data-t="' + t + '"><i></i><em>' + n + "</em><b></b></li>";
     el.querySelector(".tasks").innerHTML = d("hello", 1) + d("builtin", 2) + d("fingers", 3);
     const bs = el.querySelectorAll(".tasks b"); bs[0].textContent = "połączenie"; bs[1].textContent = g.builtin; bs[2].textContent = plural(g.fingers);
     const show = state.shows[g.id];
@@ -475,8 +520,22 @@ function renderGroups() {
     lastEl.innerHTML = last ? '<span class="pill ' + (last.ok ? "ok" : "bad") + '">' + (last.ok ? "OK" : "Błąd") + '</span><span class="txt"></span>' : '<span class="txt"></span>';
     lastEl.querySelector(".txt").textContent = last ? last.task + ": " + last.reason +
       (last.latency_ms != null ? " · " + Math.round(last.latency_ms) + " ms od klatki" : "") : "brak odpowiedzi serwera";
+    applyLive(el, g);
   });
   renderLegend();
+}
+
+// all three tasks done: a bigger burst from that tile (scores are retained, so not on page load)
+const doneCount = (sc) => ["hello", "builtin", "fingers"].filter((t) => sc && sc.done && sc.done[t]).length;
+let scoresSeen = false;
+function onScores(scores) {
+  if (scoresSeen) {
+    Object.keys(scores).forEach((id) => {
+      if (doneCount(scores[id]) === 3 && doneCount(state.scores[id]) < 3) setTimeout(() => groupBurst(id, 220, PARTY), 300);
+    });
+  }
+  scoresSeen = true;
+  state.scores = scores; renderGroups();
 }
 
 function flash(id) {
@@ -487,6 +546,7 @@ function flash(id) {
 function onResult(group, msg) {
   state.last[group] = msg;
   if (msg.ok && msg.show && (msg.show.text || msg.show.emoji)) { state.shows[group] = msg.show; flash(group); }
+  if (msg.ok && msg.points) groupBurst(group, 70);
   if (msg.latency_ms != null) { state.latencies.push(msg.latency_ms); if (state.latencies.length > 40) state.latencies.shift(); }
   renderGroups();
   feed(msg.ok ? "ok" : "bad", group, msg.task + ": " + msg.reason + (msg.points ? " (+" + msg.points + ")" : ""));
@@ -535,21 +595,39 @@ function ledCommand(msg) {
   });
 }
 
-// --- confetti for Victory (demo) ------------------------------------------------
-function confetti() {
+// --- confetti: Victory in front of the camera, points for a group, all tasks done ----------
+const PARTY = ["#e5484d", "#f5a524", "#30a46c", "#3e63dd", "#8e4ec6"];
+const fx = { parts: [], running: false };
+function burst(x, y, colors, n, power = 1) {
+  const t = performance.now();
+  for (let i = 0; i < n; i++) {
+    fx.parts.push({ x, y, vx: (Math.random() - .5) * 16 * power, vy: -(Math.random() * 13 + 4) * power, t,
+                    s: 5 + Math.random() * 6, c: colors[(Math.random() * colors.length) | 0], r: Math.random() * 6 });
+  }
+  if (!fx.running) { fx.running = true; requestAnimationFrame(fxStep); }
+}
+function fxStep(t) {
   const c = $("confetti"), ctx = c.getContext("2d");
-  c.width = innerWidth; c.height = innerHeight;
-  const colors = ["#e5484d", "#f5a524", "#30a46c", "#3e63dd", "#8e4ec6"];
-  const parts = Array.from({ length: 160 }, () => ({
-    x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 14 - 4,
-    s: 5 + Math.random() * 6, c: colors[(Math.random() * colors.length) | 0], r: Math.random() * 6 }));
-  const start = performance.now();
-  (function step(t) {
-    ctx.clearRect(0, 0, c.width, c.height);
-    parts.forEach((p) => { p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.r += 0.1;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6); ctx.restore(); });
-    if (t - start < 2500) requestAnimationFrame(step); else ctx.clearRect(0, 0, c.width, c.height);
-  })(start);
+  if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
+  ctx.clearRect(0, 0, c.width, c.height);
+  fx.parts = fx.parts.filter((p) => p.y < c.height + 30 && t - p.t < 3500);
+  for (const p of fx.parts) {
+    p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += .1;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+    ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .6); ctx.restore();
+  }
+  if (fx.parts.length) requestAnimationFrame(fxStep); else fx.running = false;
+}
+function victory() {
+  const now = performance.now();
+  if (now - state.victory < VICTORY_PAUSE_MS) return;
+  state.victory = now;
+  burst(innerWidth / 2, innerHeight / 3, PARTY, 170);
+}
+function groupBurst(id, n, colors) {
+  const el = $("group-" + id), g = groupsList().find((x) => x.id === id); if (!el || !g) return;
+  const r = el.getBoundingClientRect(), col = safeColor(g.color);
+  burst(r.left + r.width / 2, r.top + r.height / 2, colors || [col, col, "#ECEEF3"], n, .8);
 }
 
 // --- header --------------------------------------------------------------------
@@ -660,7 +738,7 @@ function renderLegend() {
   }
 }
 
-const charts = { line: null, bars: null };
+const charts = { line: null };
 function timeTicks(t0, t1) {
   const span = t1 - t0, steps = [15e3, 30e3, 60e3, 120e3, 300e3, 600e3, 900e3, 1800e3, 3600e3];
   const step = steps.find((s) => span / s <= 5) || 3600e3;
@@ -704,50 +782,7 @@ function renderLine() {
   charts.line = { x, t0, t1, padL, padR, padT, padB, W, H };
 }
 
-// one row per group: correct (solid) then wrong (hatched) claims, stacked; square at the baseline, round at the end
-function roundedRight(x, y, w, h) {
-  if (w <= 0) return "";
-  const r = Math.min(4, w, h / 2);
-  return "M" + x + "," + y + "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) + "V" + (y + h - r) +
-         "Q" + (x + w) + "," + (y + h) + " " + (x + w - r) + "," + (y + h) + "H" + x + "Z";
-}
-
-function renderBars() {
-  const box = $("bars"), W = box.clientWidth, H = box.clientHeight, groups = groupsList();
-  if (!W || !H || !groups.length) return;
-  const R = rem(), padL = 4.6 * R, padR = 3.4 * R, padT = .2 * R, padB = .1 * R;
-  const data = groups.map((g) => ({ g, ok: (state.scores[g.id] || {}).ok || 0, wrong: (state.scores[g.id] || {}).wrong || 0 }));
-  const max = Math.max(1, ...data.map((d) => d.ok + d.wrong));
-  const step = niceStep(max, 4), top = step * Math.ceil(max / step);
-  const x = (v) => padL + v / top * (W - padL - padR);
-  const band = (H - padT - padB) / groups.length, bh = Math.min(1.15 * R, band * .56), gap = 2;
-  let s = "", defs = "";
-  for (let v = 0; v <= top + 1e-9; v += step) {
-    const xx = Math.round(x(v)) + .5;
-    s += '<line class="gridline" x1="' + xx + '" x2="' + xx + '" y1="' + padT + '" y2="' + (H - padB) + '"/>';
-  }
-  data.forEach((d, i) => {
-    const cy = padT + band * (i + .5), y0 = cy - bh / 2, col = safeColor(d.g.color);
-    const wOk = x(d.ok) - padL, wBad = x(d.ok + d.wrong) - x(d.ok);
-    defs += '<pattern id="hatch-' + i + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
-            '<rect width="6" height="6" fill="' + col + '" fill-opacity=".16"/><rect width="2.2" height="6" fill="' + col + '"/></pattern>';
-    s += '<g data-i="' + i + '"><rect x="0" y="' + (cy - band / 2) + '" width="' + W + '" height="' + band + '" fill="transparent"/>' +
-         '<text class="xl" x="0" y="' + cy + '" dominant-baseline="middle">' + esc(d.g.name) + "</text>" +
-         '<rect x="' + padL + '" y="' + y0 + '" width="' + (W - padL - padR) + '" height="' + bh + '" rx="4" fill="rgba(255,255,255,.035)"/>';
-    if (d.wrong) {
-      s += '<path d="' + (d.ok ? "M" + padL + "," + y0 + "h" + Math.max(0, wOk - gap / 2) + "v" + bh + "h" + -Math.max(0, wOk - gap / 2) + "Z" : "") + '" fill="' + col + '"/>' +
-           '<path d="' + roundedRight(padL + wOk + (d.ok ? gap / 2 : 0), y0, wBad - (d.ok ? gap / 2 : 0), bh) + '" fill="url(#hatch-' + i + ')"/>';
-    } else {
-      s += '<path d="' + roundedRight(padL, y0, wOk, bh) + '" fill="' + col + '"/>';
-    }
-    s += '<text class="cap" x="' + (W - padR + .7 * R) + '" y="' + cy + '" dominant-baseline="middle">' + d.ok +
-         '<tspan class="capw" dx="6">' + (d.wrong ? "· " + d.wrong : "") + "</tspan></text></g>";
-  });
-  box.innerHTML = '<svg width="' + W + '" height="' + H + '"><defs>' + defs + "</defs>" + s + "</svg>";
-  charts.bars = data;
-}
-
-// hover layer: crosshair + values on the line chart, one tooltip per group on the bars
+// hover layer: crosshair + values on the line chart
 const tip = $("tip");
 function showTip(e, html) {
   tip.innerHTML = html; tip.classList.add("visible");
@@ -769,16 +804,8 @@ $("line").addEventListener("mousemove", (e) => {
   showTip(e, '<div class="t">' + new Date(best.t).toLocaleTimeString("pl-PL") + "</div>" + rows);
 });
 $("line").addEventListener("mouseleave", () => { hideTip(); $("line").querySelector(".xhair").style.display = "none"; });
-$("bars").addEventListener("mousemove", (e) => {
-  const gEl = e.target.closest && e.target.closest("g[data-i]");
-  if (!gEl || !charts.bars) { hideTip(); return; }
-  const d = charts.bars[+gEl.dataset.i];
-  showTip(e, '<div class="t">' + esc(d.g.name) + " (" + esc(d.g.id) + ')</div><div class="r" style="--c:' + safeColor(d.g.color) + '"><i></i>poprawne<b>' + d.ok +
-    '</b></div><div class="r" style="--c:' + safeColor(d.g.color) + '; opacity:.75"><i></i>błędne<b>' + d.wrong + "</b></div>");
-});
-$("bars").addEventListener("mouseleave", hideTip);
 
-function renderCharts() { renderLine(); renderBars(); }
+function renderCharts() { renderLine(); }
 setInterval(() => { renderKpis(); renderCharts(); }, 1000);
 setInterval(snapshot, 2000);
 new ResizeObserver(() => renderCharts()).observe($("line"));
@@ -817,9 +844,9 @@ client.on("message", (topic, payload) => {
   if (kind === "status") { state.status[who] = text; renderGroups(); return; }
   let msg; try { msg = JSON.parse(text); } catch (e) { return; }
   if (topic === "gestmq/detector/hand") onHand(msg, payload.length);
-  else if (topic === "gestmq/detector/gesture") { if (msg.gesture === "Victory") confetti(); }
+  else if (topic === "gestmq/detector/gesture") { if (msg.gesture === "Victory") victory(); }
   else if (topic === "gestmq/lab/info") { state.info = msg; renderInfo(); renderGroups(); }
-  else if (topic === "gestmq/lab/scores") { state.scores = msg.scores || {}; renderGroups(); }
+  else if (topic === "gestmq/lab/scores") onScores(msg.scores || {});
   else if (topic === "gestmq/mapper/mode") { state.mode = msg.mode; renderModes(); }
   else if (topic === "gestmq/led/cmd") ledCommand(msg);
   else if (kind === "result") onResult(who, msg);
