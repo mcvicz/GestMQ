@@ -58,7 +58,8 @@ else
   # system Python only
   want=py312
 fi
-[[ "$(cat "$APP/.venv/.gestmq-python" 2>/dev/null || true)" == "$want" ]] || rm -rf "$APP/.venv"
+previous="$(cat "$APP/.venv/.gestmq-python" 2>/dev/null || true)"
+[[ "$previous" == "$want" ]] || rm -rf "$APP/.venv"
 if [[ "$want" == system ]]; then
   [[ -x "$APP/.venv/bin/python" ]] || python3 -m venv --system-site-packages "$APP/.venv"
   "$APP/.venv/bin/pip" install -q --disable-pip-version-check --require-hashes \
@@ -101,6 +102,17 @@ if [[ -f "$ETC/gestmq.env" ]]; then
   done < "$APP/deploy/gestmq.env"
 else
   install -m 0644 "$APP/deploy/gestmq.env" "$ETC/gestmq.env"
+fi
+# camera rate per board: a Pi 4 keeps up with ~10 fps, so it asks for 15; a Pi 5 for 30.
+# Set on a new install and when the SD card moved to the other kind of board.
+if [[ "$previous" != "$want" ]]; then
+  fps=30; [[ "$want" == py312 ]] && fps=15
+  if grep -q '^GESTMQ_CAMERA_FPS=' "$ETC/gestmq.env"; then
+    sed -i "s/^GESTMQ_CAMERA_FPS=.*/GESTMQ_CAMERA_FPS=$fps/" "$ETC/gestmq.env"
+  else
+    echo "GESTMQ_CAMERA_FPS=$fps" >> "$ETC/gestmq.env"
+  fi
+  echo "board changed (${previous:-new install} -> $want): GESTMQ_CAMERA_FPS=$fps"
 fi
 install -m 0644 "$APP"/deploy/systemd/*.service "$APP"/deploy/systemd/*.target \
   "$APP"/deploy/systemd/*.timer /etc/systemd/system/

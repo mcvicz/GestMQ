@@ -37,7 +37,7 @@ from .mqttio import Service, setup_logging, stop_event
 
 log = logging.getLogger("gestmq.detector")
 
-MAX_READ_FAILURES = 100  # about 5 s without frames: reopen the camera
+NO_FRAME_REOPEN_S = 5  # this long without a frame: reopen the camera
 CAMERA_RETRY_S = 5
 
 
@@ -47,7 +47,8 @@ class DetectorSettings:
     camera: str
     width: int
     height: int
-    camera_fps: int  # rpicam-vid frame rate; no need to exceed what MediaPipe keeps up with
+    camera_fps: int  # frames per second asked from the camera
+    camera_fourcc: str  # OpenCV pixel format for USB cameras, e.g. MJPG; empty = the camera's default
     model: Path
     min_score: float
     stable_frames: int
@@ -63,6 +64,7 @@ class DetectorSettings:
             width=int(env("WIDTH", "640")),
             height=int(env("HEIGHT", "480")),
             camera_fps=int(env("CAMERA_FPS", "30")),
+            camera_fourcc=env("CAMERA_FOURCC", ""),
             model=Path(env("MODEL", "models/gesture_recognizer.task")),
             min_score=float(env("MIN_SCORE", "0.55")),
             stable_frames=int(env("STABLE_FRAMES", "5")),
@@ -106,14 +108,46 @@ def resolve_camera(setting: str) -> str:
     return "0"
 
 
-class RpicamStream:
-    """A CSI camera through ``rpicam-vid``, raw YUV420 frames on its stdout.
+class _Newest:
+    """Keeps only the newest frame from a reader thread.
 
-    A reader thread keeps only the newest frame, so a detector slower than the
-    camera always gets a fresh frame instead of a growing backlog.
+    A detector slower than the camera then always gets a fresh frame instead
+    of a growing backlog, which is what keeps the latency low on a Raspberry Pi.
     """
 
+    def __init__(self) -> None:
+        self._latest = None
+        self._seq = 0
+        self._taken = 0
+        self._done = False
+        self._cond = threading.Condition()
+
+    def _put(self, item) -> None:
+        with self._cond:
+            self._latest, self._seq = item, self._seq + 1
+            self._cond.notify_all()
+
+    def _finish(self) -> None:
+        with self._cond:
+            self._done = True
+            self._cond.notify_all()
+
+    def _take(self, timeout: float):
+        """The next frame not taken yet, or None (timeout, or the source ended)."""
+        with self._cond:
+            if not self._cond.wait_for(lambda: self._seq > self._taken or self._done, timeout):
+                return None
+            if self._seq == self._taken:
+                return None  # the source ended
+            self._taken = self._seq
+            return self._latest
+
+
+class RpicamStream(_Newest):
+    """A CSI camera through ``rpicam-vid``, raw YUV420 frames on its stdout."""
+
     def __init__(self, width: int, height: int, fps: int = 30) -> None:
+        super().__init__()
         self.width, self.height = width, height
         self.frame_bytes = width * height * 3 // 2
         self._proc = subprocess.Popen(
@@ -121,12 +155,7 @@ class RpicamStream:
              "--framerate", str(fps), "--codec", "yuv420", "-o", "-"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0,
         )
-        self._latest: bytes | None = None
-        self._seq = 0
-        self._taken = 0
-        self._cond = threading.Condition()
-        self._thread = threading.Thread(target=self._reader, name="rpicam-reader", daemon=True)
-        self._thread.start()
+        threading.Thread(target=self._reader, name="rpicam-reader", daemon=True).start()
 
     def _reader(self) -> None:
         stream = self._proc.stdout
@@ -135,23 +164,15 @@ class RpicamStream:
             while len(buf) < self.frame_bytes:
                 chunk = stream.read(self.frame_bytes - len(buf))
                 if not chunk:
-                    with self._cond:
-                        self._latest = None
-                        self._cond.notify_all()
+                    self._finish()
                     return
                 buf += chunk
-            with self._cond:
-                self._latest, self._seq = bytes(buf), self._seq + 1
-                self._cond.notify_all()
+            self._put(bytes(buf))
 
     def read(self, timeout: float = 2.0):
-        with self._cond:
-            if not self._cond.wait_for(lambda: self._seq > self._taken or not self._thread.is_alive(),
-                                       timeout):
-                return None
-            if self._latest is None:
-                return None
-            raw, self._taken = self._latest, self._seq
+        raw = self._take(timeout)
+        if raw is None:
+            return None
         yuv = np.frombuffer(raw, np.uint8).reshape(self.height * 3 // 2, self.width)
         return cv2.cvtColor(yuv, cv2.COLOR_YUV2BGR_I420)
 
@@ -163,18 +184,66 @@ class RpicamStream:
             self._proc.kill()
 
 
+class CaptureStream(_Newest):
+    """An OpenCV camera: a USB camera on the Pi (V4L2), a laptop camera, or a video file."""
+
+    MAX_FAILED_READS = 50
+
+    def __init__(self, source: str, width: int, height: int, fps: int = 30, fourcc: str = "") -> None:
+        super().__init__()
+        if source.isdigit():
+            self._cap = cv2.VideoCapture(int(source))
+        elif source.startswith("/dev/"):
+            self._cap = cv2.VideoCapture(source, cv2.CAP_V4L2)
+        else:
+            self._cap = cv2.VideoCapture(source)  # a file, e.g. in tests
+        if fourcc:  # e.g. MJPG: many USB cameras give 30 fps only in MJPEG
+            self._cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*fourcc[:4].ljust(4)))
+        self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+        self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+        self._cap.set(cv2.CAP_PROP_FPS, fps)
+        self._cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # V4L2: do not queue old frames
+        if not self._cap.isOpened():
+            self._cap.release()
+            raise RuntimeError(f"camera {source!r} did not open")
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._reader, name="camera-reader", daemon=True)
+        self._thread.start()
+
+    def _reader(self) -> None:
+        failures = 0
+        while not self._stop.is_set():
+            ok, frame = self._cap.read()
+            if ok:
+                failures = 0
+                self._put(frame)
+                continue
+            failures += 1
+            if failures >= self.MAX_FAILED_READS:
+                break
+            time.sleep(0.02)
+        self._finish()
+
+    def read(self, timeout: float = 2.0):
+        return self._take(timeout)
+
+    def close(self) -> None:
+        self._stop.set()
+        self._thread.join(2)
+        self._cap.release()
+
+
 class Camera:
     """Frames as BGR arrays from picamera2, rpicam-vid or OpenCV."""
 
-    def __init__(self, source: str, width: int, height: int, fps: int = 30) -> None:
+    def __init__(self, source: str, width: int, height: int, fps: int = 30, fourcc: str = "") -> None:
         self.source = source
         self._picam = None
-        self._cap = None
-        self._rpicam = None
+        self._stream = None
         if source == "rpicam":
-            self._rpicam = RpicamStream(width, height, fps)
-            if self._rpicam.read(timeout=10) is None:  # also lets exposure settle
-                self._rpicam.close()
+            self._stream = RpicamStream(width, height, fps)
+            if self._stream.read(timeout=10) is None:  # also lets exposure settle
+                self._stream.close()
                 raise RuntimeError("rpicam-vid delivered no frames")
         elif source == "picamera2":
             from picamera2 import Picamera2  # system package (apt python3-picamera2)
@@ -187,30 +256,18 @@ class Camera:
             self._picam.start()
             time.sleep(2)  # let exposure and white balance settle
         else:
-            if source.isdigit():
-                self._cap = cv2.VideoCapture(int(source))
-            else:
-                self._cap = cv2.VideoCapture(source, cv2.CAP_V4L2)
-            self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
-            self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
-            if not self._cap.isOpened():
-                raise RuntimeError(f"camera {source!r} did not open")
+            self._stream = CaptureStream(source, width, height, fps, fourcc)
 
     def read(self):
-        if self._rpicam is not None:
-            return self._rpicam.read()
         if self._picam is not None:
             return self._picam.capture_array()
-        ok, frame = self._cap.read()
-        return frame if ok else None
+        return self._stream.read()
 
     def close(self) -> None:
-        if self._rpicam is not None:
-            self._rpicam.close()
         if self._picam is not None:
             self._picam.stop()
-        if self._cap is not None:
-            self._cap.release()
+        if self._stream is not None:
+            self._stream.close()
 
 
 def build_recognizer(model: Path) -> vision.GestureRecognizer:
@@ -252,7 +309,7 @@ def cpu_temp_c() -> float | None:
 def open_camera(cfg: DetectorSettings) -> Camera | None:
     source = resolve_camera(cfg.camera)
     try:
-        camera = Camera(source, cfg.width, cfg.height, cfg.camera_fps)
+        camera = Camera(source, cfg.width, cfg.height, cfg.camera_fps, cfg.camera_fourcc)
     except Exception as exc:
         log.warning("no camera (%s: %s), retrying in %d s", source, exc, CAMERA_RETRY_S)
         return None
@@ -276,7 +333,7 @@ def main() -> int:
     frame_no, last_hand_s, had_hand = 0, float("-inf"), False
     start_ms = time.monotonic_ns() // 1_000_000
     last_ts_ms = -1
-    failures = 0
+    last_frame_s = time.monotonic()
     frames, infer_s, window_start = 0, 0.0, time.monotonic()
     try:
         while not stop.is_set():
@@ -287,19 +344,19 @@ def main() -> int:
                     service.publish(protocol.DETECTOR_TELEMETRY, payload, protocol.QOS_TELEMETRY)
                     stop.wait(CAMERA_RETRY_S)
                     continue
-                failures, frames, infer_s, window_start = 0, 0, 0.0, time.monotonic()
+                last_frame_s = time.monotonic()
+                frames, infer_s, window_start = 0, 0.0, time.monotonic()
 
             frame = camera.read()
             if frame is None:
-                failures += 1
-                if failures >= MAX_READ_FAILURES:
+                if time.monotonic() - last_frame_s >= NO_FRAME_REOPEN_S:
                     log.error("camera %s stopped delivering frames, reopening", camera.source)
                     camera.close()
                     camera = None
                 else:
                     time.sleep(0.05)
                 continue
-            failures = 0
+            last_frame_s = time.monotonic()
 
             mono_ns = time.monotonic_ns()
             frame = cv2.flip(frame, 1)  # mirror image: MediaPipe handedness assumes a selfie view

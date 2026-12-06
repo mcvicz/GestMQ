@@ -1,6 +1,6 @@
 # GestMQ
 
-Sterowanie gestami na Raspberry Pi 5: kamera rozpoznaje gest dłoni (MediaPipe), a zdarzenia trafiają przez broker MQTT (Mosquitto) do urządzeń, które na nie reagują. Działa offline, w sieci Wi-Fi wystawionej przez Pi.
+Sterowanie gestami na Raspberry Pi 5 (działa też na Pi 4): kamera rozpoznaje gest dłoni (MediaPipe), a zdarzenia trafiają przez broker MQTT (Mosquitto) do urządzeń, które na nie reagują. Działa offline, w sieci Wi-Fi wystawionej przez Pi.
 
 Projekt jest prowadzony jako zajęcia: wykład, demo i laboratorium, w którym 4 grupy studentów piszą własne rozpoznawanie gestów jako klienci MQTT ([niżej](#laboratorium-dla-studentów)).
 
@@ -21,13 +21,26 @@ Projekt jest prowadzony jako zajęcia: wykład, demo i laboratorium, w którym 4
 4. Otwórz **http://gestmq.local:8080**. Dashboard pokazuje status usług, kamerę, FPS, gesty i potwierdzenia. Przyciski „Symuluj gest” działają także bez kamery. Widok na projektor: **http://gestmq.local:8080/lab.html**.
 5. Na laptopie: `make laptop`. Gest (albo przycisk na dashboardzie) przełącza slajd, a dashboard pokazuje czas komendy i czas od klatki do potwierdzenia.
 
-Kamera wykrywa się sama: najpierw moduł CSI (picamera2), potem kamera USB. Bez kamery detektor działa dalej, dashboard pokazuje „brak kamery”, a podłączenie kamery wystarczy, żeby ruszyła.
+Kamera wykrywa się sama: najpierw moduł CSI (picamera2, a na Pi 4 przez `rpicam-vid`), potem kamera USB. Bez kamery detektor działa dalej, dashboard pokazuje „brak kamery”, a podłączenie kamery wystarczy, żeby ruszyła. Każda kamera jest czytana w osobnym wątku, który trzyma tylko najnowszą klatkę, więc wolniejsze rozpoznawanie nie buduje opóźnienia.
 
-Moduł kamery od Raspberry Pi 4 działa z Pi 5, ale potrzebuje innej taśmy: Pi 5 ma mniejsze, 22-pinowe złącze (taśma „Raspberry Pi 5 camera cable”, 22 na 15 pinów). Cały projekt działa też na Raspberry Pi 4 z 64-bitowym systemem; MediaPipe jest tam około dwa razy wolniejsze, co nadal wystarcza. Sprawdzenie kamery na Pi: `rpicam-hello --list-cameras`.
+### Raspberry Pi 4 i Pi 5
+
+Ta sama karta SD działa w obu. Po przełożeniu karty do drugiej płytki wystarczy jedno `make deploy`: `install.sh` sprawdza procesor i sam przestawia środowisko oraz liczbę klatek z kamery.
+
+| | Raspberry Pi 5 | Raspberry Pi 4 |
+| --- | --- | --- |
+| Procesor | Cortex-A76, ma rozszerzenie AES | Cortex-A72, bez AES |
+| MediaPipe | 1.x na systemowym Pythonie 3.13 (`deploy/requirements-pi.txt`) | 1.x pada tam z SIGILL, więc 0.10.18 na Pythonie 3.12 z uv (`deploy/requirements-pi4.txt`) |
+| Kamera CSI | picamera2; moduł od Pi 4 wymaga taśmy 22 na 15 pinów | `rpicam-vid` (picamera2 jest tylko dla systemowego Pythona) |
+| Kamera USB | OpenCV, bez konfiguracji | OpenCV, bez konfiguracji |
+| `GESTMQ_CAMERA_FPS` | 30 | 15 |
+| Zmierzone | do uzupełnienia | 94 ms na klatkę ze śledzoną dłonią (ok. 10 kl/s), 217 ms bez dłoni |
+
+Kamera USB: dowolna kamera UVC (np. Logitech C270). Gdy daje mniej niż 30 klatek/s, w `/etc/gestmq/gestmq.env` ustaw `GESTMQ_CAMERA_FOURCC=MJPG`. Sprawdzenie kamer: `rpicam-hello --list-cameras` (CSI) i `ls /dev/v4l/by-id/` (USB).
 
 W sali, bez domowego Wi-Fi: 45 s po starcie Pi włącza własną sieć **GestMQ** (hasło `gestmq-demo`, zmiana: `make ap AP_PASSWORD=...`). Laptop łączy się do niej, dashboard jest pod http://10.42.0.1:8080, a klient laptopa: `make laptop BROKER=10.42.0.1`.
 
-Sprawdzone na Debian Trixie arm64 w kontenerze (bez systemd i bez kamery): instalacja, broker, detector bez kamery, mapper, klient laptopa, dashboard. Na prawdziwym Raspberry Pi jeszcze nie testowaliśmy.
+Sprawdzone na prawdziwym Raspberry Pi 4 (2 GB, Raspberry Pi OS Trixie, kamera v1 OV5647) i w kontenerze Debian Trixie arm64 dla wariantu Pi 5. Na prawdziwym Pi 5 jeszcze nie.
 
 ## Laboratorium dla studentów
 
