@@ -17,7 +17,7 @@ Pythona ("Python w 10 minut") i podpowiedzi do zadań (na końcu). W skrócie:
                     "Otwórz za pomocą") albo w IDLE / VS Code
 2. uruchom.bat      uruchamia main.py; zatrzymanie: Ctrl+C
 3. test.bat         test bez sieci i kamery, na nagranych dłoniach z probki/
-4. przyklad.bat     przykład z rozwiązaniem (szczypanie), dłoń z kamery;
+4. przyklad.bat     przykład z rozwiązaniem (gest perfect), dłoń z kamery;
    przyklad_test.bat  ten sam przykład na nagranych dłoniach z probki/
 5. podglad.bat      podgląd ruchu MQTT
 
@@ -104,9 +104,10 @@ b) Last Will: zatrzymajcie program raz przez Ctrl+C, a raz zamykając okno
 c) Opóźnienie: serwer podaje czas od klatki z kamery do waszego zgłoszenia,
    a program czas od zgłoszenia do odpowiedzi. Gdzie ginie najwięcej czasu?
    Zmieńcie STABLE_FRAMES w gestlab.py i sprawdźcie ponownie.
-d) Szczypanie: hand.pinch() to odległość kciuka od palca wskazującego.
-   Wymyślcie gest, którego MediaPipe nie zna (np. "OK" albo "rock"),
-   i rozpoznajcie go z punktów.
+d) Własny gest: hand.pinch() to odległość kciuka od palca wskazującego
+   (korzysta z niej przyklad.py przy geście perfect). Wymyślcie gest,
+   którego MediaPipe nie zna (np. "rock" albo "pistolet"), i rozpoznajcie
+   go z punktów.
 
 
 GDY COŚ NIE DZIAŁA

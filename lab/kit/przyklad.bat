@@ -1,5 +1,5 @@
 @echo off
-rem Przyklad z rozwiazaniem (szczypanie). Bez serwera pokazuje nagrane dlonie.
+rem Przyklad z rozwiazaniem (gest perfect). Bez serwera pokazuje nagrane dlonie.
 cd /d "%~dp0"
 set "PY="
 if exist "python\python.exe" set "PY=python\python.exe"
