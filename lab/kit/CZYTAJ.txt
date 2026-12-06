@@ -10,14 +10,21 @@ na projektorze.
 
 START
 -----
-Pełna instrukcja z rysunkami: instrukcja.pdf. W skrócie:
+Pełna instrukcja krok po kroku: instrukcja.pdf. Jest w niej krótki kurs
+Pythona ("Python w 10 minut") i podpowiedzi do zadań (na końcu). W skrócie:
 
-1. przyklad.bat     przykład z rozwiązaniem (szczypanie); zacznijcie od niego
-2. main.py          wasz program; otwórzcie w Notatniku (prawy przycisk,
+1. main.py          wasz program; otwórzcie w Notatniku (prawy przycisk,
                     "Otwórz za pomocą") albo w IDLE / VS Code
-3. uruchom.bat      uruchamia main.py; zatrzymanie: Ctrl+C
-4. test.bat         test bez sieci i kamery, na nagranych dłoniach z probki/
+2. uruchom.bat      uruchamia main.py; zatrzymanie: Ctrl+C
+3. test.bat         test bez sieci i kamery, na nagranych dłoniach z probki/
+4. przyklad.bat     przykład z rozwiązaniem (szczypanie), dłoń z kamery;
+   przyklad_test.bat  ten sam przykład na nagranych dłoniach z probki/
 5. podglad.bat      podgląd ruchu MQTT
+
+Po każdej zmianie: zapiszcie plik (Ctrl+S) i uruchomcie program jeszcze raz.
+
+Okno poleceń (gdy trzeba coś wpisać): w folderze gestlab kliknijcie
+w pasek adresu, wpiszcie cmd i Enter. Strzałka w górę powtarza polecenie.
 
 GROUP i SERVER w main.py są już wpisane (zestaw pobrany z serwera ma je
 w środku). Python jest w folderze python\, nic nie trzeba instalować.
@@ -36,15 +43,19 @@ Zadanie 1 (1 pkt): połączenie
 
 Zadanie 2 (1 pkt za każde trafienie): gotowy gest MediaPipe
   Uzupełnijcie funkcję nasz_gest(hand): ma zwracać True, gdy hand.gesture
-  to wasz gest (np. "Thumb_Up"). Pokażcie go do kamery. Program wyśle
-  zgłoszenie, gdy funkcja zwróci True przez 3 klatki z rzędu.
+  to wasz gest (np. "Thumb_Up"), a w innym razie False. Test offline
+  (test.bat): w kolumnie "zad.2 TAK" 20/20 tylko przy waszym geście.
+  Potem pokażcie gest do kamery. Program wyśle zgłoszenie, gdy funkcja
+  zwróci True przez 3 klatki z rzędu.
 
 Zadanie 3 (2 pkt za każde trafienie): własne rozpoznawanie
   Uzupełnijcie funkcję ile_palcow(hand): ma liczyć wyprostowane palce
   z 21 punktów dłoni. Gdy wyjdzie wasza liczba, program wyśle zgłoszenie,
   a serwer porówna je ze swoim liczeniem. Najpierw sprawdźcie się
   offline (test.bat): kolumna "zad.3" powinna zgadzać się z "prawdziwa
-  liczba". Kciuk jest najtrudniejszy, zostawcie go na koniec.
+  liczba", na końcu wiersza OK. Wyprostowany palec ma czubek dalej od
+  nadgarstka niż staw PIP. Kciuk jest najtrudniejszy, zostawcie go na
+  koniec.
 
 Punkt za to samo zadanie można dostać najwyżej co 2 sekundy.
 Złe zgłoszenie nie odejmuje punktów, a serwer napisze, co widział.
@@ -111,3 +122,24 @@ Windows ostrzega przed plikiem .bat  "Więcej informacji", "Uruchom mimo to".
 "serwer nie zna tej klatki"  Zgłoszenie dotarło za późno; spróbujcie
     jeszcze raz.
 Błąd w waszej funkcji  Program pokaże linię z błędem i działa dalej.
+    Wasz numer linii jest przy main.py, np. "line 47".
+
+
+PYTHON: NAJCZĘSTSZE BŁĘDY
+-------------------------
+Ostatnia linia błędu mówi, co jest nie tak; numer przy "line" mówi, gdzie.
+
+  SyntaxError: expected ':'
+      brak dwukropka na końcu linii z def, if, else, for
+  IndentationError: expected an indented block ...
+      linia pod if / for / def musi być wcięta głębiej
+  IndentationError: unindent does not match any outer indentation level
+      wcięcia: 4, 8, 12 spacji, nic pomiędzy
+  TabError: inconsistent use of tabs and spaces in indentation
+      we wcięciu jest Tab; zamieńcie na spacje
+  SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+      w warunku if ma być ==, nie =
+  SyntaxError: unterminated string literal
+      brak zamykającego cudzysłowu
+  NameError: name '...' is not defined
+      literówka w nazwie albo napis bez cudzysłowu

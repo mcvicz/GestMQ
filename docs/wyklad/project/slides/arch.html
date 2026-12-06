@@ -1,0 +1,26 @@
+<section id="arch" class="content">
+<p class="eyebrow">GestMQ</p>
+<h2>Całą pracę robi Raspberry Pi</h2>
+<div style="position:relative; width:1664px; height:600px;">
+<div style="position:absolute; left:0; top:0; width:1120px; height:600px; background:#111D33; border:1px solid #26385A; border-radius:24px;"></div>
+<p class="lbl mono" style="position:absolute; left:32px; top:20px; width:400px; font-weight:600;">RASPBERRY PI</p>
+<div class="box" style="position:absolute; left:40px; top:80px; width:300px; height:110px;"><p><b>Kamera</b></p><p class="sub">obraz 640×480</p></div>
+<div class="box" style="position:absolute; left:40px; top:270px; width:300px; height:110px;"><p><b>Detektor</b></p><p class="sub">MediaPipe: 21 punktów</p></div>
+<div class="box hub" style="position:absolute; left:410px; top:230px; width:300px; height:190px;"><p><b>Broker</b></p><p class="sub">Mosquitto, MQTT 5</p></div>
+<div class="box" style="position:absolute; left:780px; top:50px; width:300px; height:110px;"><p><b>Mapper</b></p><p class="sub">gest na komendę</p></div>
+<div class="box" style="position:absolute; left:780px; top:185px; width:300px; height:110px;"><p><b>Serwer laba</b></p><p class="sub">sprawdza, liczy punkty</p></div>
+<div class="box" style="position:absolute; left:780px; top:320px; width:300px; height:110px;"><p><b>Strona :8080</b></p><p class="sub">dashboard, zestaw</p></div>
+<div class="box" style="position:absolute; left:780px; top:455px; width:300px; height:110px;"><p><b>Diody LED</b></p><p class="sub">GPIO</p></div>
+<x-connector x1="190" y1="190" x2="190" y2="270" head="end"></x-connector>
+<x-connector x1="340" y1="325" x2="410" y2="325" head="end"></x-connector>
+<x-connector x1="710" y1="290" x2="780" y2="105" head="both"></x-connector>
+<x-connector x1="710" y1="310" x2="780" y2="240" head="both"></x-connector>
+<x-connector x1="710" y1="340" x2="780" y2="375" head="both"></x-connector>
+<x-connector x1="710" y1="360" x2="780" y2="510" head="end"></x-connector>
+<div class="box" style="position:absolute; left:1300px; top:120px; width:364px; height:130px;"><p><b>Laptop i projektor</b></p><p class="sub">Wi-Fi GestMQ z Pi</p></div>
+<div class="box" style="position:absolute; left:1300px; top:380px; width:364px; height:130px;"><p><b>Komputery grup</b></p><p class="sub">sieć sali, Ethernet</p></div>
+<x-connector x1="1120" y1="185" x2="1300" y2="185" head="both"></x-connector>
+<x-connector x1="1120" y1="445" x2="1300" y2="445" head="both"></x-connector>
+</div>
+<aside>Kuba: Cały system działa na jednym Raspberry Pi. Na górze po lewej kamera, a pod nią detektor, czyli program, który dostaje obraz i za pomocą biblioteki MediaPipe znajduje na nim dłoń. W środku broker Mosquitto, ten sam pośrednik, o którym była mowa w pierwszej części. Po prawej cztery usługi, które z niego korzystają. Mapper zamienia rozpoznane gesty na polecenia, na przykład kciuk w górę na następny slajd. Serwer laboratorium sprawdza wasze zgłoszenia i liczy punkty. Strona na porcie osiem tysięcy osiemdziesiąt to dashboard, który widzicie na projektorze, i miejsce, z którego pobiera się zestaw dla grup. Diody LED mrugają przy trafieniach. Ważna rzecz: każdy z tych prostokątów to osobny program i osobny klient MQTT. Nawet na tym samym urządzeniu nie rozmawiają ze sobą bezpośrednio, tylko przez broker. Dzięki temu każdy można osobno wyłączyć, zrestartować albo podmienić. Po prawej stronie to, co jest poza Pi. Laptop z projektorem łączy się z siecią Wi-Fi, którą wystawia samo Raspberry Pi, i tylko wyświetla. Wasze komputery łączą się z Pi przez sieć tej sali. Nie ma tu żadnej chmury ani internetu: cały system działa w tej sali, offline. To był jeden z naszych głównych celów: na zajęciach nie można liczyć na internet, więc wszystko, czego potrzebujecie, łącznie z Pythonem w waszym zestawie, przychodzi z Raspberry Pi.</aside>
+</section>

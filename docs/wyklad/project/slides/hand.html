@@ -1,0 +1,13 @@
+<section id="hand" class="content">
+<p class="eyebrow">MediaPipe</p>
+<h2>Dłoń to 21 punktów, nie obraz</h2>
+<div class="row" style="align-items:flex-start; gap:64px;">
+<img src="/_blob/af197f3118191a4b1a06e1e3b76b89e4" alt="Dłoń MediaPipe: 21 punktów z numerami, od nadgarstka 0 do czubków palców" style="width:520px; height:580px; object-fit:contain; background:#FBFBF8; border-radius:16px;">
+<div class="col" style="flex:1; gap:24px;">
+<div class="card" style="padding:28px;"><p class="tag">W każdej klatce</p><p>x i y jako ułamek obrazu, z jako głębokość</p></div>
+<div class="card" style="padding:28px;"><p class="tag">Gotowe gesty</p><p>7 gestów, np. Thumb_Up, Victory, z pewnością 0–1</p></div>
+<div class="card" style="padding:28px;"><p class="tag">Przez sieć</p><p>ok. 650 bajtów JSON na klatkę; obraz nie wychodzi z Pi</p></div>
+</div>
+</div>
+<aside>Kuba: Co dokładnie wysyła detektor? Nie obraz, tylko liczby. MediaPipe to biblioteka Google do rozpoznawania dłoni, twarzy i sylwetki. Działa w trzech etapach. Najpierw szuka na obrazie dłoni. Potem dopasowuje do niej dwadzieścia jeden punktów: nadgarstek ma numer zero, a każdy palec ma cztery punkty, od nasady do czubka. Czubki palców to punkty cztery, osiem, dwanaście, szesnaście i dwadzieścia. Na końcu mały klasyfikator nazywa gest, na przykład Thumb_Up albo Victory, i podaje pewność od zera do jednego. Każdy punkt ma współrzędne x i y, liczone jako ułamek szerokości i wysokości obrazu, oraz z, czyli głębokość względem nadgarstka. Jedna klatka zapisana jako JSON to około sześćset pięćdziesiąt bajtów. Obraz z kamery nigdy nie opuszcza Raspberry Pi, przez sieć idą tylko te punkty. To dobre i dla prywatności, i dla sieci: sześćset pięćdziesiąt bajtów zamiast kilkudziesięciu kilobajtów na klatkę. W zadaniu trzecim z tych punktów sami policzycie wyprostowane palce. Podpowiem tylko tyle: wystarczy porównywać odległości od nadgarstka. Ten rysunek znajdziecie też w swoim zestawie jako plik dlon.png. Jedna pułapka: obraz jest odbity jak w lusterku, a współrzędna y rośnie w dół, nie w górę. Dlatego bezpieczniej porównywać odległości niż same współrzędne, bo odległość nie zależy od tego, czy dłoń jest pionowo, czy bokiem.</aside>
+</section>

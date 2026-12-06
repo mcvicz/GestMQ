@@ -1,0 +1,10 @@
+<section id="why" class="content">
+<p class="eyebrow">Problem</p>
+<h2>Urządzenia, które muszą ze sobą rozmawiać</h2>
+<div class="row">
+<div class="card in" style="--i:0"><p class="tag">Bez pośrednika</p><h3>Każdy pyta każdego</h3><p>Kamera musiałaby znać adres każdego odbiorcy. Odbiorcy co chwilę pytają „czy jest coś nowego?”, nawet gdy nic się nie dzieje. Nowe urządzenie to zmiana konfiguracji u wszystkich.</p></div>
+<div class="card in" style="--i:1"><p class="tag">Z brokerem</p><h3>Jedno miejsce spotkań</h3><p>Każde urządzenie łączy się raz, z brokerem. Nadawca publikuje, gdy coś się dzieje, a broker od razu przekazuje to tym, którzy słuchają. Nikt nie zna niczyjego adresu.</p></div>
+</div>
+<p style="margin-top:48px;">MQTT: lekki protokół z 1999 roku, dziś standard OASIS (3.1.1 i 5.0). Najmniejszy nagłówek ma 2 bajty, działa po TCP, także przez WebSocket.</p>
+<aside>Sara: Wyobraźcie sobie kilka urządzeń, które muszą wymieniać dane. U nas to kamera, wasze programy, serwer z punktami i projektor. Gdyby rozmawiały bezpośrednio, kamera musiałaby znać adres każdego odbiorcy, a każdy odbiorca co chwilę pytałby: czy jest coś nowego? Tak działa zwykłe HTTP: klient pyta, serwer odpowiada. Przy kilku urządzeniach to jeszcze działa, ale każde nowe urządzenie oznacza zmianę konfiguracji u wszystkich, a większość pytań kończy się odpowiedzią: nic nowego. MQTT odwraca ten układ. Każde urządzenie łączy się tylko raz, z jednym pośrednikiem, czyli brokerem. Kto ma coś do powiedzenia, publikuje to w chwili, gdy to się dzieje, a broker od razu przekazuje wiadomość tym, którzy słuchają. Protokół powstał w 1999 roku w IBM, do monitorowania rurociągów przez drogie i zawodne łącza satelitarne. Stąd jego cechy: bardzo mały narzut, bo najmniejszy nagłówek ma dwa bajty, i wbudowane potwierdzenia. Dziś to otwarty standard OASIS, w wersjach 3.1.1 i 5.0, i podstawa większości systemów internetu rzeczy. Znajdziecie go w czujnikach w inteligentnych domach, w samochodach, w licznikach energii i w fabrykach, czyli wszędzie tam, gdzie dużo małych urządzeń wysyła mało danych, ale często.</aside>
+</section>

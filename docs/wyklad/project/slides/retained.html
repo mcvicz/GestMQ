@@ -1,0 +1,10 @@
+<section id="retained" class="content">
+<p class="eyebrow">MQTT od środka</p>
+<h2>Retained i Last Will: stan, który zna każdy</h2>
+<div class="row">
+<div class="card in" style="--i:0"><p class="tag">Retained</p><h3>Ostatnia wiadomość zostaje</h3><p>Każdy nowy subskrybent dostaje ją od razu. U nas: status usług, punkty, zadania grup, tryb.</p></div>
+<div class="card in" style="--i:1"><p class="tag">Last Will</p><h3>Testament u brokera</h3><p>Klient podaje go przy połączeniu. Gdy zniknie bez pożegnania, broker sam go opublikuje.</p></div>
+</div>
+<p class="code" style="margin-top:40px;">CONNECT  will: gestmq/g3/status = offline  <span class="hl">(retained)</span><br>PUBLISH  gestmq/g3/status = online  <span class="hl">(retained)</span><br>…        program pada, okno zamknięte, kabel wyjęty<br>broker → gestmq/g3/status = offline</p>
+<aside>Sara: Dwie kolejne funkcje dotyczą stanu. Pierwsza to wiadomość zatrzymana, po angielsku retained. Zwykła wiadomość trafia tylko do tych, którzy akurat słuchają. Wiadomość z flagą retained broker dodatkowo zapamiętuje i od razu oddaje każdemu, kto zasubskrybuje temat później. Dzięki temu dashboard otwarty w połowie zajęć od razu wie, które grupy są połączone i ile mają punktów. Druga funkcja to Last Will, czyli testament. Klient przy łączeniu się zostawia u brokera wiadomość, którą broker ma opublikować w jego imieniu, jeśli klient zniknie bez pożegnania. Spójrzcie na przykład na dole. Grupa trzecia przy połączeniu zostawia testament: status offline. Zaraz potem sama publikuje status online, też jako retained. Jeśli program padnie, ktoś zamknie okno albo wyjmie kabel, broker sam opublikuje offline. Przy zwykłym wyjściu przez Control C program wysyła offline sam i testament nie jest potrzebny. W demo zabijemy jedną z usług i zobaczycie testament na żywo. Te dwie funkcje świetnie działają razem: testament ustawia status offline, a ponieważ jest wiadomością retained, każdy, kto później zapyta o status, od razu dostanie prawdę.</aside>
+</section>

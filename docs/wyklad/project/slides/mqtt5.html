@@ -1,0 +1,13 @@
+<section id="mqtt5" class="content">
+<p class="eyebrow">MQTT 5</p>
+<h2>Żądanie i odpowiedź przez publish/subscribe</h2>
+<div class="row" style="align-items:flex-start;">
+<p class="code" style="flex:3;">PUBLISH gestmq/g3/claim  QoS 1<br>  <span class="hl">Response Topic:</span>   gestmq/g3/result<br>  <span class="hl">Correlation Data:</span> g3-a1b2c3-7<br>  {"task":"fingers", "count":3, "frame":1234}<br><br>PUBLISH gestmq/g3/result  QoS 1<br>  <span class="hl">Correlation Data:</span> g3-a1b2c3-7<br>  {"ok":true, "points":2, "latency_ms":84}</p>
+<div class="col" style="flex:2;">
+<div class="card" style="padding:28px;"><p class="tag">Response Topic</p><p>gdzie odpowiedzieć</p></div>
+<div class="card" style="padding:28px;"><p class="tag">Correlation Data</p><p>na które pytanie to odpowiedź</p></div>
+<div class="card" style="padding:28px;"><p class="tag">Message Expiry</p><p>komenda ważna 5 s; spóźniona przepada w brokerze</p></div>
+</div>
+</div>
+<aside>Sara: Wersja piąta MQTT dodała coś, czego bardzo brakowało: wygodne żądanie i odpowiedź przy zachowaniu modelu publish/subscribe. Tak wygląda zgłoszenie grupy trzeciej. Grupa publikuje na swój temat claim i dokłada dwie właściwości pakietu. Response Topic mówi, gdzie odpowiedzieć, u nas gestmq, g3, result. Correlation Data to identyfikator zgłoszenia. Serwer odpowiada na wskazany temat i kopiuje ten sam identyfikator, więc program wie, na które ze swoich zgłoszeń dostał odpowiedź, nawet gdy wysłał ich kilka naraz. W poprzedniej wersji trzeba było takie pola wkładać do treści wiadomości i każdy robił to po swojemu. Trzecia przydatna właściwość to Message Expiry, czyli termin ważności. Polecenie następny slajd jest ważne pięć sekund. Jeśli laptop był w tym czasie odłączony, broker po pięciu sekundach je wyrzuca, zamiast nagle przewinąć slajd minutę później. Liczby na slajdzie są przykładowe, prawdziwe zobaczycie w swojej konsoli. MQTT 5 dodał też kody powodów rozłączenia, właściwości użytkownika i wspólne subskrypcje do rozkładania pracy między kilku odbiorców, ale tych dziś nie używamy.</aside>
+</section>

@@ -3,41 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts/fonts.css">
 <title>GestMQ</title>
 <style>
-  :root { --bg: #f6f6f4; --card: #fff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc;
-          --ok: #1f8a4c; --bad: #c0392b; --accent: #2563eb; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #161615; --card: #1f1f1d; --ink: #ececea; --muted: #9a9a94; --line: #33332f; }
-  }
+  /* same visual language as lab.html: navy, warm ink, one orange accent, hairlines, mono data */
+  :root { --bg: #0F1A2E; --panel: #15223B; --ink: #F6F5F1; --ink-2: #ECEAE3; --muted: #A3ACBE; --faint: #6B7790;
+          --line: rgba(236, 234, 227, .11); --line-2: rgba(236, 234, 227, .24);
+          --ok: #3DD68C; --bad: #FF6B6B; --accent: #F5A54A;
+          --head: "Rubik", system-ui, sans-serif; --text: "Inter", system-ui, sans-serif;
+          --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
+  html { font-size: clamp(13px, calc(.45vw + .45vh + 2px), 18px); }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink);
-         font: 14px/1.4 system-ui, -apple-system, sans-serif; }
-  h1 { font-size: 20px; margin: 0 0 12px; display: flex; gap: 12px; align-items: center; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.4 var(--text); -webkit-font-smoothing: antialiased; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.6rem; padding: 1rem 1.6rem; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font: 700 1.6rem/1 var(--head); }
+  .tag { font: 600 .75rem/1 var(--mono); color: var(--bg); background: var(--accent); padding: .3rem .45rem .25rem; text-transform: uppercase; letter-spacing: .08em; }
+  .spacer { flex: 1; }
+  h2 { font: 600 .72rem/1 var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 1rem; }
+  h2::before { content: ""; display: inline-block; width: 1.4rem; height: 2px; margin-right: .6rem; vertical-align: .22em; background: var(--accent); }
+  .grid { display: grid; gap: 1rem; padding: 1.2rem 1.6rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .span2 { grid-column: span 2; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } .span2 { grid-column: auto; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 1rem 1.2rem; min-width: 0; }
   .wide { grid-column: 1 / -1; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
-  .on { color: var(--ok); border-color: var(--ok); }
-  .off { color: var(--bad); border-color: var(--bad); }
-  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 12px; }
-  .stats b { font-variant-numeric: tabular-nums; }
-  button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--accent);
-           background: transparent; color: var(--accent); cursor: pointer; }
-  button:hover { background: var(--accent); color: #fff; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  th { color: var(--muted); font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; }
+  .chip { display: inline-flex; align-items: center; gap: .5rem; font: 500 .85rem/1.2 var(--mono); white-space: nowrap; }
+  .chip::before { content: ""; flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: currentColor; }
+  .on { color: var(--ok); }
+  .on::before { box-shadow: 0 0 .5rem .1rem currentColor; }
+  .off { color: var(--bad); }
+  .off::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .stats { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1.6rem; align-items: baseline; }
+  .stats span { font: 500 .72rem/1 var(--text); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .stats b { font: 500 1.15rem/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+  button { font: 500 .8rem/1 var(--mono); padding: .55rem .8rem; border-radius: 3px; border: 1px solid var(--line-2);
+           background: transparent; color: var(--ink-2); cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  p { font-size: .85rem; margin: .9rem 0 0; }
+  code { font: .85em var(--mono); color: var(--ink-2); }
+  table { width: 100%; border-collapse: collapse; font: .85rem/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: .35rem .8rem .35rem 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font: 500 .7rem/1 var(--text); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-bottom: .55rem; }
+  td { color: var(--ink-2); }
   .scroll { overflow-x: auto; }
-  #log { font: 12px/1.5 ui-monospace, Menlo, monospace; max-height: 320px; overflow: auto; }
-  #log div { white-space: pre-wrap; word-break: break-all; border-bottom: 1px solid var(--line); }
+  #log { font: .78rem/1.5 var(--mono); max-height: 22rem; overflow: auto; color: var(--ink-2); }
+  #log div { white-space: pre-wrap; word-break: break-all; border-bottom: 1px solid var(--line); padding: .15rem 0; }
   .muted { color: var(--muted); }
+  a { color: var(--muted); font-size: .9rem; text-underline-offset: .2em; }
+  a:hover { color: var(--accent); }
 </style>
 </head>
 <body>
-<h1>GestMQ <span id="conn" class="chip off">rozłączony</span> <a href="lab.html" style="font-size:14px;font-weight:400">widok laba →</a></h1>
+<header>
+  <h1>GestMQ</h1><span class="tag">widok techniczny</span>
+  <span id="conn" class="chip off">rozłączony</span>
+  <span class="spacer"></span>
+  <a href="lab.html">widok laba →</a>
+</header>
 <div class="grid">
   <section class="card">
     <h2>Usługi (status, retained + Last Will)</h2>
@@ -73,7 +98,7 @@
       <tbody id="gestures"></tbody>
     </table></div>
   </section>
-  <section class="card">
+  <section class="card span2">
     <h2>Ruch MQTT (gestmq/#)</h2>
     <div id="log"></div>
   </section>

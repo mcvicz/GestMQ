@@ -1,0 +1,19 @@
+<section id="pubsub" class="content">
+<p class="eyebrow">Wzorzec</p>
+<h2>Publish/subscribe: nadawca i odbiorca się nie znają</h2>
+<div style="position:relative; width:1664px; height:460px;">
+<div class="box" style="position:absolute; left:0; top:160px; width:360px; height:140px;"><p><b>Kamera</b></p><p class="sub">publikuje klatki</p></div>
+<div class="box hub" style="position:absolute; left:652px; top:140px; width:360px; height:180px;"><p><b>Broker MQTT</b></p><p class="sub">Mosquitto na Pi</p></div>
+<div class="box" style="position:absolute; left:1304px; top:0; width:360px; height:120px;"><p><b>Wasz program</b></p></div>
+<div class="box" style="position:absolute; left:1304px; top:170px; width:360px; height:120px;"><p><b>Serwer laba</b></p></div>
+<div class="box" style="position:absolute; left:1304px; top:340px; width:360px; height:120px;"><p><b>Dashboard</b></p></div>
+<x-connector x1="360" y1="230" x2="652" y2="230" head="end"></x-connector>
+<x-connector x1="1012" y1="200" x2="1304" y2="60" head="end"></x-connector>
+<x-connector x1="1012" y1="230" x2="1304" y2="230" head="end"></x-connector>
+<x-connector x1="1012" y1="260" x2="1304" y2="400" head="end"></x-connector>
+<p class="lbl mono" style="position:absolute; left:372px; top:176px; width:276px;">publish(topic)</p>
+<p class="lbl mono" style="position:absolute; left:1030px; top:96px; width:270px;">subscribe(topic)</p>
+</div>
+<p style="margin-top:40px;">Łączy ich tylko nazwa tematu, czyli <b>topic</b>. Dodanie kolejnego odbiorcy nie zmienia nic u nadawcy.</p>
+<aside>Sara: Ten wzorzec nazywa się publish/subscribe, czyli publikuj i subskrybuj. Po lewej nadawca, u nas kamera. Publikuje klatki, czyli wywołuje operację publish z nazwą tematu, po angielsku topic. Nie wie, kto te dane odbierze, i nie musi wiedzieć. Po prawej trzech odbiorców: wasz program, serwer laboratorium i dashboard na projektorze. Każdy z nich raz powiedział brokerowi: interesuje mnie ten temat, czyli wykonał subscribe. Broker trzyma listę subskrypcji i każdą wiadomość kopiuje do wszystkich zainteresowanych. Najważniejsza konsekwencja: nadawca i odbiorcy są od siebie niezależni. Możemy dołożyć czwartego odbiorcę, na przykład diody LED, a kamera nic o tym nie wie. Możemy wyłączyć dashboard, a reszta działa dalej. Na laboratorium wasz program będzie najpierw jednym z tych odbiorców, a potem także nadawcą, bo sam będzie wysyłał zgłoszenia do serwera. Jedna uwaga: broker to pojedynczy punkt, przez który idzie wszystko. Jeśli padnie, nikt z nikim nie porozmawia. Dlatego w dużych systemach brokerów jest kilka, połączonych w klaster. U nas wystarczy jeden, bo cały system mieści się w jednej sali.</aside>
+</section>

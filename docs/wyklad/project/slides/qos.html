@@ -1,0 +1,12 @@
+<section id="qos" class="content">
+<p class="eyebrow">MQTT od środka</p>
+<h2>QoS: ile kosztuje pewność dostarczenia</h2>
+<table>
+<tr class="head"><th style="width:9%">QoS</th><th style="width:27%">Gwarancja</th><th style="width:30%">Pakiety</th><th style="width:34%">W GestMQ</th></tr>
+<tr><td>0</td><td>najwyżej raz, może zginąć</td><td>PUBLISH</td><td>klatki dłoni, ok. 15 na sekundę</td></tr>
+<tr><td>1</td><td>co najmniej raz, może dojść 2 razy</td><td>PUBLISH, PUBACK</td><td>zgłoszenia, odpowiedzi, komendy</td></tr>
+<tr><td>2</td><td>dokładnie raz</td><td>PUBLISH, PUBREC, PUBREL, PUBCOMP</td><td>nie używamy</td></tr>
+</table>
+<p style="margin-top:40px;">Klatki idą z QoS 0, bo liczy się tylko najnowsza. Zgłoszenia z QoS 1, a duplikat serwer rozpoznaje po numerze (run, seq) i liczy raz.</p>
+<aside>Sara: Teraz najciekawsza część: co zrobić, gdy sieć zawodzi. MQTT ma trzy poziomy gwarancji dostarczenia, nazywane QoS. Poziom zero to wyślij i zapomnij: jeden pakiet, bez potwierdzenia, wiadomość może zginąć. Poziom jeden to co najmniej raz: odbiorca potwierdza pakietem PUBACK, a jeśli potwierdzenie nie przyjdzie, nadawca wysyła jeszcze raz. Wiadomość nie zginie, ale może dojść dwa razy. Poziom dwa to dokładnie raz, ale kosztuje cztery pakiety na każdą wiadomość. Jak wybraliśmy? Klatki dłoni lecą kilkanaście razy na sekundę i liczy się tylko najnowsza. Jeśli jedna zginie, za chwilę przyjdzie następna, więc QoS zero. Zgłoszenia grup i odpowiedzi serwera nie mogą zginąć, więc QoS jeden. A co z duplikatami? Każde zgłoszenie ma numer. Serwer, który drugi raz zobaczy ten sam numer, odpowiada tak samo i nie liczy punktów drugi raz. Tak robi większość prawdziwych systemów zamiast QoS dwa. I jeszcze jedno: QoS dotyczy jednego odcinka, od klienta do brokera albo od brokera do klienta, a broker dostarcza z niższym z dwóch poziomów, publikacji i subskrypcji. Czyli jeśli kamera publikuje z QoS zero, a wy subskrybujecie z QoS jeden, i tak dostaniecie QoS zero. Wybór poziomu to zawsze kompromis między pewnością a kosztem: więcej pakietów to więcej ruchu i większe opóźnienie.</aside>
+</section>

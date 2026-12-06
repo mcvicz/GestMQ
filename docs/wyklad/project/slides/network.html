@@ -1,0 +1,11 @@
+<section id="network" class="content">
+<p class="eyebrow">GestMQ</p>
+<h2>Sieć: Pi łączy laptop i salę</h2>
+<div class="row" style="align-items:stretch;">
+<div class="card in" style="--i:0"><p class="tag">Ethernet · sieć sali</p><h3>Wasze komputery</h3><p>Pi dostaje adres z sieci sali. Ten adres widać na projektorze i jest już wpisany w waszym zestawie.</p></div>
+<div class="card in" style="--i:1"><p class="tag">Wi-Fi GestMQ · 10.42.0.1</p><h3>Laptop i projektor</h3><p>Jeśli Pi nie znajdzie znanej sieci Wi-Fi, po 45 sekundach samo włącza własną. Laptop łączy się z nią.</p></div>
+<div class="card in" style="--i:2"><p class="tag">Porty</p><h3>Trzy usługi</h3><p class="mono">1883 MQTT<br>9001 MQTT przez WebSocket<br>8080 strona i zestaw</p></div>
+</div>
+<p style="margin-top:40px;">Przeglądarka nie umie otworzyć gołego połączenia TCP, dlatego dashboard rozmawia z brokerem przez WebSocket na porcie 9001.</p>
+<aside>Kuba: Zanim przejdziemy do samego Raspberry Pi, jeszcze sieć, bo bez niej nic by nie działało. Pi ma dwa interfejsy sieciowe i używamy obu. Kablem Ethernet jest podłączone do sieci tej sali i dostaje z niej adres. Ten adres widzicie u góry projektora i on jest wpisany w waszym zestawie, więc wasze komputery łączą się z Pi właśnie przez sieć sali. Drugi interfejs to Wi-Fi. Jeśli Pi po uruchomieniu nie znajdzie żadnej znanej sieci bezprzewodowej, po czterdziestu pięciu sekundach samo włącza własną sieć Wi-Fi o nazwie GestMQ, z adresem dziesięć czterdzieści dwa zero jeden. Z nią łączy się nasz laptop z projektorem. Dzięki temu laptop w ogóle nie musi wchodzić do sieci uczelni, a wykład i demo działają nawet wtedy, gdyby sieć sali miała problem. Na Pi działają trzy usługi sieciowe. Port tysiąc osiemset osiemdziesiąt trzy to zwykłe MQTT po TCP, z niego korzystają wasze programy. Port dziewięć tysięcy jeden to MQTT przez WebSocket, bo przeglądarka nie umie otworzyć gołego połączenia TCP, a dashboard działa w przeglądarce. Port osiem tysięcy osiemdziesiąt to strona z dashboardem i zestawem do pobrania.</aside>
+</section>

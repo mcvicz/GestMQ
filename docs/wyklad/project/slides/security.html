@@ -1,0 +1,10 @@
+<section id="security" class="content">
+<p class="eyebrow">Świadome uproszczenie</p>
+<h2>Bezpieczeństwo: na zajęciach wyłączone</h2>
+<div class="row" style="align-items:stretch;">
+<div class="card in" style="--i:0"><p class="tag">U nas</p><h3>Zamknięta sieć</h3><p>Broker przyjmuje każdego, bez loginu i bez szyfrowania. Każdy może publikować na każdy topic, także za inną grupę.</p></div>
+<div class="card in" style="--i:1"><p class="tag">W produkcji</p><h3>Trzy warstwy</h3><p>TLS na porcie 8883, login i hasło albo certyfikat klienta, a do tego lista uprawnień do topiców (ACL).</p></div>
+</div>
+<p class="code" style="margin-top:40px;"># ACL w Mosquitto: grupa g3 publikuje tylko swoje zgłoszenia<br>user g3<br>topic write gestmq/g3/#<br>topic read  gestmq/detector/hand</p>
+<aside>Kuba: Teraz uczciwie o tym, czego świadomie nie zrobiliśmy. Na zajęciach broker przyjmuje każdego, bez logowania i bez szyfrowania. W praktyce oznacza to, że każdy z was mógłby opublikować zgłoszenie w imieniu innej grupy. Prosimy, nie róbcie tego. Zrobiliśmy tak, bo pracujemy w zamkniętej sieci, a zabezpieczenia nie są tematem tych zajęć. W prawdziwym systemie dodaje się trzy warstwy. Pierwsza to szyfrowanie TLS, zwykle na porcie osiem osiem osiem trzy zamiast jeden osiem osiem trzy. Druga to uwierzytelnienie: login i hasło albo certyfikat klienta. Trzecia to lista uprawnień do tematów, czyli ACL. Na dole widzicie, jak taki wpis wygląda w Mosquitto: grupa trzecia może publikować tylko w swoich tematach i czytać strumień dłoni, ale nie może pisać za grupę pierwszą. To wszystko są ustawienia brokera. Programy klientów prawie się nie zmieniają, dochodzi tylko login albo certyfikat.</aside>
+</section>

@@ -57,6 +57,11 @@ def make_handler(dashboard: Path, kit: Path, groups: dict):
         def log_message(self, fmt, *args):  # journald, without the client's timestamp
             log.info("%s %s", self.address_string(), fmt % args)
 
+        def end_headers(self):
+            # pages change with every deploy; a projector browser must not keep an old copy
+            self.send_header("Cache-Control", "no-cache")
+            super().end_headers()
+
         def server_host(self) -> tuple[str, str]:
             """(host, host:port) as the client sees this server."""
             header = self.headers.get("Host", "")

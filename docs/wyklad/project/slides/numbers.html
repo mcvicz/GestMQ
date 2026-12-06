@@ -1,0 +1,12 @@
+<section id="numbers" class="content">
+<p class="eyebrow">Pomiary</p>
+<h2>Ile to trwa: Raspberry Pi 4</h2>
+<div class="row" style="align-items:stretch;">
+<div class="card in" style="--i:0"><p class="big" style="font-size:88px;">94<span class="big-unit"> ms</span></p><p>rozpoznanie jednej klatki, gdy dłoń jest śledzona: ok. 10 klatek na sekundę</p></div>
+<div class="card in" style="--i:1"><p class="big" style="font-size:88px;">217<span class="big-unit"> ms</span></p><p>klatka bez dłoni: MediaPipe szuka jej od zera</p></div>
+<div class="card in" style="--i:2"><p class="big" style="font-size:88px;">7–16<span class="big-unit"> ms</span></p><p>zgłoszenie grupy i odpowiedź serwera, przez Wi-Fi</p></div>
+<div class="card in" style="--i:3"><p class="big" style="font-size:88px;">~10<span class="big-unit"> KB/s</span></p><p>strumień dłoni na jednego odbiorcę: 650 B × 15 klatek</p></div>
+</div>
+<p style="margin-top:48px;">Najwięcej czasu zajmuje rozpoznawanie, nie sieć. Raspberry Pi 5: [__] ms na klatkę, uzupełnimy po teście.</p>
+<aside>Kuba: Na koniec mojej części liczby, które zmierzyliśmy na Raspberry Pi 4. Rozpoznanie jednej klatki zajmuje dziewięćdziesiąt cztery milisekundy, gdy dłoń jest już śledzona, czyli około dziesięciu klatek na sekundę. Gdy w kadrze nie ma dłoni, MediaPipe szuka jej od zera na całym obrazie i to trwa ponad dwa razy dłużej, dwieście siedemnaście milisekund. Dla porównania: wysłanie zgłoszenia przez Wi-Fi i odebranie odpowiedzi serwera to od siedmiu do szesnastu milisekund. A strumień dłoni to około dziesięciu kilobajtów na sekundę na jednego odbiorcę, czyli drobiazg dla każdej sieci. Wniosek: MQTT dokłada pojedyncze milisekundy, a prawie cały czas kosztuje obliczanie. Na zajęciach używamy Raspberry Pi 5, które jest wyraźnie szybsze, a jego wynik uzupełnimy po testach. W zadaniu dodatkowym sami zmierzycie te czasy na swoich zgłoszeniach. To dobra lekcja ogólna: zanim zaczniecie optymalizować sieć, zmierzcie, gdzie naprawdę ucieka czas. Teraz oddaję głos Pawłowi, który pokaże wszystko na żywo.</aside>
+</section>

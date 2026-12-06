@@ -1,0 +1,13 @@
+<section id="systemd" class="content">
+<p class="eyebrow">Raspberry Pi</p>
+<h2>Każda usługa to osobny unit systemd</h2>
+<div class="row" style="align-items:flex-start; gap:48px;">
+<p class="code" style="flex:1;">gestmq.target<br>├ mosquitto.service<br>├ gestmq-detector.service<br>├ gestmq-mapper.service<br>├ gestmq-lab.service<br>├ gestmq-led.service<br>└ gestmq-dashboard.service</p>
+<div class="col" style="flex:1;">
+<div class="card" style="padding:32px;"><p class="tag">Sama wraca</p><p>Restart=on-failure, RestartSec=2: padnięta usługa wstaje po 2 sekundach.</p></div>
+<div class="card" style="padding:32px;"><p class="tag">Logi</p><p class="mono" style="font-size:26px;">journalctl -u gestmq-detector -f</p></div>
+<div class="card" style="padding:32px;"><p class="tag">Instalacja</p><p>Jedna komenda z laptopa kopiuje kod i stawia wszystko od zera.</p></div>
+</div>
+</div>
+<aside>Kuba: Kilka słów o tym, jak to wszystko działa na samym Raspberry Pi. Każda usługa to osobna jednostka systemd, czyli menedżera usług w Linuksie. Wszystkie są zebrane w jeden target, gestmq.target, więc po włączeniu zasilania Pi samo uruchamia cały system, bez logowania się i bez wpisywania komend. Systemd pilnuje też, żeby usługi działały. Każda ma ustawione Restart on-failure z dwiema sekundami opóźnienia: jeśli program padnie, systemd po dwóch sekundach uruchomi go ponownie. W demo zobaczycie to na żywo: zabijemy detektor, broker opublikuje jego testament, a po dwóch sekundach detektor wróci. Logi każdej usługi czyta się poleceniem journalctl, na przykład journalctl minus u gestmq-detector. Usługi działają jako osobny użytkownik systemowy z ograniczonymi uprawnieniami, a całą instalację robi jedna komenda z laptopa: kopiuje kod na Pi, instaluje biblioteki i uruchamia wszystko od zera, w kilka minut.</aside>
+</section>

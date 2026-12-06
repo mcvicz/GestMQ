@@ -1,0 +1,35 @@
+<section id="flow" class="content">
+<p class="eyebrow">GestMQ</p>
+<h2>Jedno trafienie w 6 krokach</h2>
+<div style="position:absolute; left:128px; top:320px; width:1664px; height:600px;">
+<div class="box" style="position:absolute; left:20px; top:0; width:240px; height:80px;"><p><b>Kamera</b></p></div>
+<div class="box hub" style="position:absolute; left:350px; top:0; width:240px; height:80px;"><p><b>Broker</b></p></div>
+<div class="box" style="position:absolute; left:680px; top:0; width:240px; height:80px;"><p><b>Wasz program</b></p></div>
+<div class="box" style="position:absolute; left:1010px; top:0; width:240px; height:80px;"><p><b>Serwer laba</b></p></div>
+<div class="box" style="position:absolute; left:1340px; top:0; width:240px; height:80px;"><p><b>Projektor</b></p></div>
+<x-connector x1="140" y1="80" x2="140" y2="600" head="none" style="border-style:dashed; color:#33476D;"></x-connector>
+<x-connector x1="470" y1="80" x2="470" y2="600" head="none" style="border-style:dashed; color:#F7A145;"></x-connector>
+<x-connector x1="800" y1="80" x2="800" y2="600" head="none" style="border-style:dashed; color:#33476D;"></x-connector>
+<x-connector x1="1130" y1="80" x2="1130" y2="600" head="none" style="border-style:dashed; color:#33476D;"></x-connector>
+<x-connector x1="1460" y1="80" x2="1460" y2="600" head="none" style="border-style:dashed; color:#33476D;"></x-connector>
+</div>
+<div style="position:absolute; left:128px; top:320px; width:1664px; height:600px;">
+<x-connector x1="140" y1="140" x2="470" y2="140" head="end"></x-connector>
+<x-connector x1="470" y1="200" x2="800" y2="200" head="end"></x-connector>
+<x-connector x1="470" y1="260" x2="1130" y2="260" head="end"></x-connector>
+<x-connector x1="800" y1="320" x2="470" y2="320" head="end"></x-connector>
+<x-connector x1="470" y1="380" x2="1130" y2="380" head="end"></x-connector>
+<x-connector x1="1130" y1="440" x2="470" y2="440" head="end"></x-connector>
+<x-connector x1="470" y1="500" x2="800" y2="500" head="end"></x-connector>
+<x-connector x1="470" y1="560" x2="1460" y2="560" head="end"></x-connector>
+<p class="lbl" style="position:absolute; left:150px; top:104px; width:310px; text-align:center;">1. klatka, QoS 0</p>
+<p class="lbl" style="position:absolute; left:480px; top:164px; width:310px; text-align:center;">2. klatka do was</p>
+<p class="lbl" style="position:absolute; left:820px; top:224px; width:300px; text-align:center;">2. kopia dla serwera</p>
+<p class="lbl" style="position:absolute; left:480px; top:284px; width:310px; text-align:center;">3. zgłoszenie, QoS 1</p>
+<p class="lbl" style="position:absolute; left:820px; top:344px; width:300px; text-align:center;">4. zgłoszenie</p>
+<p class="lbl" style="position:absolute; left:560px; top:404px; width:480px; text-align:center;">5. odpowiedź i punkty, QoS 1</p>
+<p class="lbl" style="position:absolute; left:480px; top:464px; width:310px; text-align:center;">6. „OK, +2 pkt”</p>
+<p class="lbl" style="position:absolute; left:1150px; top:524px; width:300px; text-align:center;">6. kafelek (retained)</p>
+</div>
+<aside>Kuba: Prześledźmy jedno trafienie, krok po kroku. Kamera robi klatkę, detektor znajduje na niej dłoń i publikuje dwadzieścia jeden punktów z QoS zero. To krok pierwszy. Broker rozsyła tę klatkę do wszystkich subskrybentów: do waszego programu i jednocześnie do serwera laboratorium, który zapamiętuje ostatnią minutę klatek. To krok drugi. Wasz program sprawdza, czy na kilku klatkach z rzędu widać wasz gest. Jeśli tak, wysyła zgłoszenie z QoS jeden, a w nim numer klatki, na której ten gest zobaczył. To kroki trzeci i czwarty. Teraz najważniejsze: serwer nie wierzy na słowo. Bierze swoją kopię tej samej klatki i sam liczy palce albo sprawdza gest. Jeśli się zgadza, odpowiada OK i dopisuje punkty. Jeśli nie, pisze, co sam zobaczył, na przykład: serwer policzył cztery palce. To krok piąty. W szóstym odpowiedź trafia do waszego programu, a zmienione punkty, jako wiadomość retained, na projektor. Dzięki numerowi klatki serwer wie też, ile czasu minęło od zrobienia zdjęcia do waszego zgłoszenia. I zauważcie: w żadnym momencie nikt nie łączy się z nikim bezpośrednio, wszystko idzie przez broker. Ten sam schemat, zgłoszenie z numerem i weryfikacja po stronie serwera, spotkacie w wielu prawdziwych systemach, na przykład w płatnościach: klient zgłasza, ale to serwer decyduje.</aside>
+</section>

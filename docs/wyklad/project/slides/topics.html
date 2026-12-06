@@ -1,0 +1,16 @@
+<section id="topics" class="content">
+<p class="eyebrow">MQTT od środka</p>
+<h2>Topici: hierarchia jak ścieżka do pliku</h2>
+<div class="row" style="align-items:flex-start;">
+<div class="col" style="flex:1;">
+<p>Nadawca publikuje na konkretny topic. Nasz schemat: <span class="mono">gestmq/&lt;kto&gt;/&lt;co&gt;</span></p>
+<p class="code">gestmq/detector/hand<br>gestmq/detector/gesture<br>gestmq/g3/claim<br>gestmq/g3/result<br>gestmq/lab/scores</p>
+</div>
+<div class="col" style="flex:1;">
+<div class="card in" style="--i:0"><p class="tag">+ jeden poziom</p><p class="mono">gestmq/+/status</p><p>status każdej usługi i każdej grupy</p></div>
+<div class="card in" style="--i:1"><p class="tag"># wszystko poniżej</p><p class="mono">gestmq/#</p><p>cały ruch projektu, np. do podglądu</p></div>
+</div>
+</div>
+<p style="margin-top:40px;">Znaki + i # działają tylko przy subskrypcji. Publikuje się zawsze na jeden konkretny topic.</p>
+<aside>Sara: Skoro wszystko kręci się wokół tematów, zobaczmy, jak wyglądają. Topic to zwykły napis z ukośnikami, podobny do ścieżki pliku. Nie trzeba go nigdzie zakładać: istnieje w chwili, gdy ktoś na niego publikuje albo go subskrybuje. W naszym projekcie trzymamy się jednego schematu: najpierw nazwa projektu, potem kto, a na końcu co. Na przykład gestmq, detector, hand to strumień punktów dłoni z detektora, a gestmq, g3, claim to zgłoszenia grupy trzeciej. Przy subskrypcji można użyć dwóch znaków specjalnych. Plus zastępuje dokładnie jeden poziom: gestmq, plus, status oznacza status każdej usługi i każdej grupy. Krzyżyk zastępuje wszystko poniżej, więc gestmq, krzyżyk to cały ruch projektu. Ważne: te znaki działają tylko przy subskrypcji. Publikuje się zawsze na jeden konkretny temat. W zadaniu dodatkowym sami pobawicie się tymi znakami w podglądzie ruchu. Dobra praktyka przy projektowaniu tematów: od ogólnego do szczegółowego, bez spacji i polskich znaków, i jeden stały schemat w całym systemie. Wtedy jedną subskrypcją z plusem albo krzyżykiem łapiecie dokładnie to, czego potrzebujecie.</aside>
+</section>

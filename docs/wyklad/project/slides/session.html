@@ -1,0 +1,10 @@
+<section id="session" class="content">
+<p class="eyebrow">MQTT od środka</p>
+<h2>Kiedy broker zauważy, że klienta nie ma</h2>
+<div class="row" style="flex:1; align-items:stretch;">
+<div class="card in" style="--i:0"><p class="big">0<span class="big-unit"> s</span></p><h3>Proces zabity</h3><p>System zamyka połączenie TCP, broker od razu publikuje Last Will.</p></div>
+<div class="card in" style="--i:1"><p class="big">~15<span class="big-unit"> s</span></p><h3>Zerwana sieć</h3><p>Keepalive 10 s: klient pinguje, gdy milczy. Broker czeka 1,5 × keepalive i dopiero wtedy ogłasza offline.</p></div>
+<div class="card in" style="--i:2"><p class="big">60<span class="big-unit"> s</span></p><h3>Sesja laptopa</h3><p>Trwała sesja: przez minutę po zerwaniu broker trzyma dla laptopa wiadomości QoS 1 i oddaje je po powrocie.</p></div>
+</div>
+<aside>Sara: Skąd broker wie, że klient zniknął? To zależy od tego, co się stało. Jeśli proces zostanie zabity, system operacyjny zamyka połączenie TCP i broker publikuje testament od razu, w zero sekund. Gorzej, gdy po prostu znika sieć: połączenie wisi i nikt go nie zamyka. Dlatego klient przy łączeniu podaje czas keepalive, u nas dziesięć sekund. Jeśli przez ten czas nic nie wysyła, sam wysyła krótki ping. Broker czeka półtora raza dłużej, czyli około piętnastu sekund, i dopiero wtedy uznaje klienta za utraconego. Trzecia liczba dotyczy sesji. Laptop, który przełącza slajdy, ma trwałą sesję na sześćdziesiąt sekund. Jeśli na chwilę straci Wi-Fi, broker przechowa dla niego wiadomości z QoS jeden i odda je po powrocie. W laboratorium, w jednym z zadań dodatkowych, sami zmierzycie różnicę między zamknięciem programu przez Control C a zamknięciem okna krzyżykiem.</aside>
+</section>

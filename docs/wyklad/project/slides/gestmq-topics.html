@@ -1,0 +1,15 @@
+<section id="gestmq-topics" class="content">
+<p class="eyebrow">GestMQ</p>
+<h2>Topici w naszym systemie</h2>
+<table>
+<tr class="head"><th style="width:36%">Topic</th><th style="width:9%">QoS</th><th style="width:15%">Retained</th><th style="width:40%">Kto do kogo</th></tr>
+<tr><td>gestmq/detector/hand</td><td>0</td><td>nie</td><td>kamera do wszystkich, ok. 15 na sekundę</td></tr>
+<tr><td>gestmq/detector/gesture</td><td>1</td><td>nie</td><td>potwierdzony gest do mappera</td></tr>
+<tr><td>gestmq/laptop/cmd</td><td>1</td><td>nie</td><td>mapper do laptopa, ważne 5 s</td></tr>
+<tr><td>gestmq/&lt;grupa&gt;/claim</td><td>1</td><td>nie</td><td>grupa do serwera laba</td></tr>
+<tr><td>gestmq/&lt;grupa&gt;/result</td><td>1</td><td>nie</td><td>serwer laba do grupy</td></tr>
+<tr><td>gestmq/&lt;kto&gt;/status</td><td>1</td><td>tak</td><td>online od klienta, offline z Last Will</td></tr>
+<tr><td>gestmq/lab/scores</td><td>1</td><td>tak</td><td>punkty grup na projektor</td></tr>
+</table>
+<aside>Kuba: Tak wygląda pełna lista tematów, z których korzysta system. Zwróćcie uwagę na zasadę wyboru, bo nie jest przypadkowa. Strumień, w którym liczy się tylko najnowsza wartość, czyli klatki dłoni, idzie z QoS zero i bez retained. Zdarzenia i polecenia, które nie mogą zginąć, idą z QoS jeden: potwierdzony gest, polecenie dla laptopa, wasze zgłoszenia i odpowiedzi serwera. Polecenie dla laptopa ma dodatkowo termin ważności pięć sekund, o którym była mowa w pierwszej części. A stan, który ktoś może chcieć poznać później, czyli status usług i grup oraz punkty, publikujemy jako retained. Dzięki temu każdy nowy odbiorca od razu wie, jak wygląda sytuacja, i nie musi czekać na kolejną zmianę. Ta tabela jest też w ściądze na końcu instrukcji laboratoryjnej, przyda się wam w zadaniach dodatkowych.</aside>
+</section>
