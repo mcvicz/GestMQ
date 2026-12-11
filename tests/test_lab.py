@@ -134,7 +134,8 @@ def test_unknown_group_and_reset():
 
 
 def test_info_lists_groups_and_tasks():
-    info = verdict(Lab(CONFIG, "s1").info_message(["192.168.1.50"], 8080, ["Victory"]))
+    info = verdict(Lab(CONFIG, "s1").info_message(["192.168.1.50"], 8080, ["Victory"], 2))
+    assert info["leds_per_group"] == 2
     assert info["addresses"] == ["192.168.1.50"]
     assert [g["id"] for g in info["groups"]] == ["g1", "g2", "g3", "g4"]
     assert info["groups"][2]["builtin"] == "Victory" and info["groups"][2]["fingers"] == 3

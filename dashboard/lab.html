@@ -570,24 +570,32 @@ function feed(kind, group, text) {
 
 // --- LEDs (mirror of gestmq/led/cmd) ------------------------------------------
 function renderLeds() {
-  const groups = groupsList();
+  const groups = groupsList(), per = Math.max(1, Math.min(4, (state.info && state.info.leds_per_group) || 1));
   const box = $("leds"); box.textContent = "";
+  // state.leds[channel] = that group's LEDs, in board order (task 2 LED first)
   state.leds = groups.map((g) => {
     const item = document.createElement("span"); item.className = "led-item"; item.title = g.name;
-    const el = document.createElement("span");
-    el.className = "led"; el.style.color = safeColor(g.color); el.dataset.id = g.id;
-    item.append(el, g.id); box.appendChild(item); return el;
+    const dots = Array.from({ length: per }, () => {
+      const el = document.createElement("span");
+      el.className = "led"; el.style.color = safeColor(g.color); el.dataset.id = g.id;
+      return el;
+    });
+    item.append(...dots, g.id); box.appendChild(item); return dots;
   });
 }
 function ledCommand(msg) {
-  const targets = msg.led == null ? state.leds.map((_, i) => i) : [msg.led];
-  targets.forEach((i) => {
-    const el = state.leds[i]; if (!el) return;
+  const channels = msg.led == null ? state.leds.map((_, i) => i) : [msg.led];
+  const targets = [];
+  channels.forEach((c) => {
+    const dots = state.leds[c]; if (!dots) return;
+    if (msg.part == null) targets.push(...dots); else targets.push(dots[msg.part % dots.length]);
+  });
+  targets.forEach((el, n) => {
     if (msg.action === "blink") {
-      const times = msg.times || 2;
+      const times = msg.times || 2, lag = msg.part == null && targets.length <= 2 ? n * 150 : 0;
       for (let k = 0; k < times; k++) {
-        setTimeout(() => el.classList.add("lit"), k * 300);
-        setTimeout(() => el.classList.remove("lit"), k * 300 + 150);
+        setTimeout(() => el.classList.add("lit"), lag + k * 300);
+        setTimeout(() => el.classList.remove("lit"), lag + k * 300 + 150);
       }
     } else if (msg.action === "on") el.classList.add("lit");
     else if (msg.action === "off") el.classList.remove("lit");
@@ -845,7 +853,7 @@ client.on("message", (topic, payload) => {
   let msg; try { msg = JSON.parse(text); } catch (e) { return; }
   if (topic === "gestmq/detector/hand") onHand(msg, payload.length);
   else if (topic === "gestmq/detector/gesture") { if (msg.gesture === "Victory") victory(); }
-  else if (topic === "gestmq/lab/info") { state.info = msg; renderInfo(); renderGroups(); }
+  else if (topic === "gestmq/lab/info") { state.info = msg; renderInfo(); renderGroups(); renderLeds(); }
   else if (topic === "gestmq/lab/scores") onScores(msg.scores || {});
   else if (topic === "gestmq/mapper/mode") { state.mode = msg.mode; renderModes(); }
   else if (topic === "gestmq/led/cmd") ledCommand(msg);

@@ -274,7 +274,8 @@ class Lab:
         return Outgoing(protocol.LAB_SCORES, protocol.encode("lab", scores=scores),
                         protocol.QOS_STATUS, retain=True)
 
-    def info_message(self, addresses: list[str], http_port: int, samples: list[str]) -> Outgoing:
+    def info_message(self, addresses: list[str], http_port: int, samples: list[str],
+                     leds_per_group: int = 1) -> Outgoing:
         payload = protocol.encode(
             "lab",
             addresses=addresses,
@@ -285,6 +286,7 @@ class Lab:
             points=self.config.points,
             cooldown_s=self.config.cooldown_s,
             samples=samples,
+            leds_per_group=leds_per_group,  # the dashboard draws the same LEDs as the board
         )
         return Outgoing(protocol.LAB_INFO, payload, protocol.QOS_STATUS, retain=True)
 
@@ -338,7 +340,8 @@ def main() -> int:
         if force or addresses != state["addresses"]:
             state["addresses"] = addresses
             log.info("server addresses: %s", ", ".join(addresses))
-            service.send([lab.info_message(addresses, http_port, sample_names(samples_dir))])
+            service.send([lab.info_message(addresses, http_port, sample_names(samples_dir),
+                                           max(1, int(env("LED_PER_GROUP", "1"))))])
 
     def on_connected() -> None:
         with lock:
