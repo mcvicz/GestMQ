@@ -1,5 +1,5 @@
 [Unit]
-Description=GestMQ LED client: one LED per lab group on GPIO (logs only without GPIO)
+Description=GestMQ LED client: one or two LEDs per lab group on GPIO (logs only without GPIO)
 Documentation=https://github.com/mcvicz/GestMQ
 After=mosquitto.service
 PartOf=gestmq.target

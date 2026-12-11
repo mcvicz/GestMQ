@@ -76,7 +76,7 @@ def test_correct_builtin_claim_scores_answers_and_blinks_led():
     assert v["ok"] and v["points"] == 1 and v["total"] == 1 and v["latency_ms"] == 80.0
     assert scores.topic == protocol.LAB_SCORES and scores.retain
     assert verdict(scores)["scores"]["g3"]["done"]["builtin"]
-    assert led.topic == "gestmq/led/cmd" and verdict(led)["led"] == 2
+    assert led.topic == "gestmq/led/cmd" and verdict(led)["led"] == 2 and verdict(led)["part"] == 0
 
 
 def test_wrong_gesture_and_wrong_frame_are_explained():

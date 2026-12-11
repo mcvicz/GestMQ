@@ -46,6 +46,9 @@ log = logging.getLogger("gestmq.lab")
 
 TASKS = ("hello", "builtin", "fingers")
 DEFAULT_POINTS = {"hello": 1, "builtin": 1, "fingers": 2}
+# with two LEDs per group (GESTMQ_LED_PER_GROUP=2): task 2 blinks the first, task 3 the second;
+# hello (no part) blinks both. With one LED per group the LED client maps every part onto it.
+LED_PART = {"builtin": 0, "fingers": 1}
 FRAME_BUFFER = 900  # about 60 s of the hand stream at 15 frames/s
 INFO_REFRESH_S = 30  # addresses can change (DHCP), the info is re-checked this often
 REPLAY_HZ = 15  # like the camera stream; GESTMQ_REPLAY_HZ overrides it (tests)
@@ -172,7 +175,7 @@ class Lab:
         if group_id in self.config.groups:
             out.append(self.scores_message())
             if verdict["ok"] and verdict["points"]:
-                out.append(self._led_blink(self.config.groups[group_id]))
+                out.append(self._led_blink(self.config.groups[group_id], LED_PART.get(verdict["task"])))
         return out
 
     def judge(self, group_id: str, msg: dict[str, Any], now_ns: int) -> dict[str, Any]:
@@ -252,10 +255,11 @@ class Lab:
         return Outgoing(response_topic or protocol.result_topic(group_id),
                         protocol.encode("lab", **verdict), protocol.QOS_EVENT, properties=properties)
 
-    def _led_blink(self, group: Group) -> Outgoing:
+    def _led_blink(self, group: Group, part: int | None = None) -> Outgoing:
         self._led_cmds += 1
         cmd_id = f"lab-{self.run}-{self._led_cmds}"
-        payload = protocol.encode("lab", id=cmd_id, action="blink", led=group.led, times=3)
+        fields = {} if part is None else {"part": part}
+        payload = protocol.encode("lab", id=cmd_id, action="blink", led=group.led, times=3, **fields)
         properties = publish_properties(
             MessageExpiryInterval=protocol.COMMAND_EXPIRY_S,
             ResponseTopic=protocol.ack_topic("lab"),

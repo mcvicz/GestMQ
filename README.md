@@ -78,7 +78,7 @@ Gesty grup, punkty i przerwa między punktami są w `/etc/gestmq/lab.json` (wzó
 
 Próbki w `lab/kit/probki` są nagrane kamerą Raspberry Pi (moduł v1, OV5647): po 20 klatek na gest, z etykietą gestu MediaPipe i liczbą palców według `gestmq/reference.py`. Nowe nagrywa się przez `make record NAME=...`. Rozwiązanie wzorcowe jest w `lab/rozwiazanie/` i nie trafia do zestawu.
 
-LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 6, 13, 19 (fizyczne 29, 31, 33, 35), masa na pinie 39. Bez diod `gestmq-led` tylko loguje, a `lab.html` pokazuje wirtualne diody.
+LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 6, 13, 19 (fizyczne 29, 31, 33, 35), masa na pinie 39. Moduł 8 diod (L0–L7) daje po dwie na grupę: zadanie 2 miga pierwszą, zadanie 3 drugą; ustawienia w `/etc/gestmq/gestmq.env` (`GESTMQ_LED_PINS=5,6,13,19,26,12,16,20`, `GESTMQ_LED_PER_GROUP=2`, `GESTMQ_LED_ACTIVE_HIGH=false` przy wspólnej anodzie zasilanej z 3,3 V). Bez diod `gestmq-led` tylko loguje, a `lab.html` pokazuje wirtualne diody.
 
 ## Dokumenty
 
