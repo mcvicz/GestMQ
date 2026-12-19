@@ -87,6 +87,7 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 - [03 — instrukcja laboratoryjna dla studentów](docs/03-instrukcja-laboratoryjna.pdf) (jest też w zestawie jako `instrukcja.pdf`)
 - [04 — plan przeprowadzenia zajęć: przygotowania, przebieg, plan B](docs/04-plan-przeprowadzenia-zajec.pdf)
 - [05 — slajdy wykładu, wersja robocza](docs/05-wyklad-slajdy.pdf) (źródło: `docs/wyklad/project`)
+- [06 — próba w sali: co może nie zadziałać na komputerach i co wtedy](docs/06-proba-w-sali.md) (`sprawdz.bat`, `make sala`)
 
 ## Struktura
 
