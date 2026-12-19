@@ -15,7 +15,7 @@ MOSQUITTO ?= $(shell command -v mosquitto || echo /opt/homebrew/opt/mosquitto/sb
 
 .PHONY: setup test model requirements server-local dev-broker dev-detector dev-mapper dev-laptop \
         dev-dashboard dev-lab dev-led fake watch kit group groups replay record \
-        deploy laptop dashboard lab ap status logs
+        deploy laptop dashboard lab ap status logs sala sala-clear
 
 setup:
 	uv sync --extra detector --extra laptop
@@ -111,6 +111,13 @@ lab:
 
 ap:
 	ssh $(PI) 'sudo FORCE=1 bash $(SRC)/deploy/network/setup-ap.sh $(AP_PASSWORD)'
+
+# reports of sprawdz.bat from the lab PCs (rehearsal in the room); sala-clear starts a fresh round
+sala:
+	uv run python -m gestmq.tools.preflight --host $(BROKER)
+
+sala-clear:
+	uv run python -m gestmq.tools.preflight --host $(BROKER) --clear
 
 status:
 	ssh $(PI) 'systemctl --no-pager status gestmq.target gestmq-detector gestmq-mapper gestmq-lab gestmq-led gestmq-dashboard mosquitto'

@@ -20,6 +20,8 @@ Pythona ("Python w 10 minut") i podpowiedzi do zadań (na końcu). W skrócie:
 4. przyklad.bat     przykład z rozwiązaniem (gest perfect), dłoń z kamery;
    przyklad_test.bat  ten sam przykład na nagranych dłoniach z probki/
 5. podglad.bat      podgląd ruchu MQTT
+6. sprawdz.bat      sprawdza komputer i połączenie z serwerem; gdy coś
+                    nie działa, uruchomcie go i pokażcie wynik prowadzącemu
 
 Po każdej zmianie: zapiszcie plik (Ctrl+S) i uruchomcie program jeszcze raz.
 
