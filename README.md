@@ -86,6 +86,7 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 - [02 — plan MVP: protokoły, checkpointy, harmonogram](docs/02-plan-mvp.pdf)
 - [03 — instrukcja laboratoryjna dla studentów](docs/03-instrukcja-laboratoryjna.pdf) (jest też w zestawie jako `instrukcja.pdf`)
 - [04 — plan przeprowadzenia zajęć: przygotowania, przebieg, plan B](docs/04-plan-przeprowadzenia-zajec.pdf)
+- [05 — slajdy wykładu, wersja robocza](docs/05-wyklad-slajdy.pdf) (źródło: `docs/wyklad/project`)
 
 ## Struktura
 
