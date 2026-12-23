@@ -188,6 +188,15 @@
   .empty-note { padding: 1rem 0; color: var(--faint); font-size: .85rem; }
   #confetti { position: fixed; inset: 0; pointer-events: none; width: 100vw; height: 100vh; z-index: 60; }
 
+  /* wide or short, e.g. a full HD browser window that is not full screen, or 1366x768: the group's text
+     and the last answer share one row, so the three tasks keep their height */
+  @media (min-aspect-ratio: 181/100), (min-aspect-ratio: 3/2) and (max-height: 800px) {
+    .group { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+             grid-template-areas: "head score" "prog score" "show last"; gap: .45rem .9rem; padding: .7rem 1.05rem; }
+    .show { height: 1.9rem; font-size: .95rem; }
+    .last { height: 1.9rem; }
+    .tasks { gap: .22rem; }
+  }
   /* 4:3 projectors (1024x768): narrower hand column */
   @media (max-aspect-ratio: 3/2) {
     :root { --side: 36vw; }
