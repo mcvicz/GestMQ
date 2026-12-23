@@ -34,6 +34,7 @@ from . import protocol
 from .config import BrokerSettings, env
 from .gestures import NO_GESTURE, Debouncer
 from .mqttio import Service, setup_logging, stop_event
+from .v4l2 import check_buffer_size
 
 log = logging.getLogger("gestmq.detector")
 
@@ -194,6 +195,7 @@ class CaptureStream(_Newest):
         if source.isdigit():
             self._cap = cv2.VideoCapture(int(source))
         elif source.startswith("/dev/"):
+            check_buffer_size(source, width, height, fourcc)
             self._cap = cv2.VideoCapture(source, cv2.CAP_V4L2)
         else:
             self._cap = cv2.VideoCapture(source)  # a file, e.g. in tests
