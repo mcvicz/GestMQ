@@ -65,9 +65,9 @@ MAPPER_TELEMETRY = topic("mapper", "telemetry")
 ALL_ACKS = topic("+", "ack")
 
 LAB_INFO = topic("lab", "info")  # retained: server addresses, groups and their tasks
-LAB_SCORES = topic("lab", "scores")  # retained scoreboard
-LAB_SAFE = topic("lab", "safe")  # retained: the round of task 4
-LAB_CONTROL = topic("lab", "control")  # {"action": "reset" | "replay" | "safe", ...} from the dashboard
+LAB_SCORES = topic("lab", "scores")  # retained: every group's tasks and best race
+LAB_SAFE = topic("lab", "safe")  # retained: the round of task 4, or the race
+LAB_CONTROL = topic("lab", "control")  # {"action": "reset" | "replay" | "safe" | "race", ...} from the dashboard
 ALL_CLAIMS = topic("+", "claim")
 ALL_PINS = topic("+", "pin")  # task 4: the groups' PINs
 

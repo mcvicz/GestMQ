@@ -98,7 +98,7 @@ def test_four_groups_score_through_the_lab_server(broker, tmp_path):
         def control(**fields):
             observer.publish(protocol.LAB_CONTROL, protocol.encode("test", **fields), qos=1)
 
-        for name in ["Thumb_Up", "Thumb_Down", "Victory", "Pointing_Up", "3_palce", "4_palce", "5_palcow"]:
+        for name in ["Open_Palm", "Closed_Fist", "Victory", "Pointing_Up", "3_palce", "4_palce", "5_palcow"]:
             control(action="replay", sample=name)
             time.sleep(1.2)  # 20 frames at 20/s, then the claims and answers
         # the safe: four digits, everybody reads the PIN from the same frames
@@ -113,10 +113,26 @@ def test_four_groups_score_through_the_lab_server(broker, tmp_path):
         assert wait_for(all_done, 10), json.dumps(state["scores"], indent=1)
         with lock:
             assert all(state["scores"][g]["wrong"] == 0 for g in GROUPS), state["results"]
-            assert [state["scores"][g]["points"] for g in GROUPS] == [1 + 2 + 3 + 2 + 4] * 4
+            # a finished task is not reported again: led, gesture, fingers, thumb and safe, once each
+            assert [state["scores"][g]["ok"] for g in GROUPS] == [5] * 4, state["results"]
             assert state["leds"] == {0, 1, 2, 3}
             latencies = [r["latency_ms"] for r in state["results"] if r.get("latency_ms") is not None]
         assert latencies and max(latencies) < 1000
+
+        # the final: only the program of the group at the camera sends the sequence
+        control(action="race", group="g3")
+        assert wait_for(lambda: state["safe"].get("phase") == "go", 5), state["safe"]
+        control(action="replay", sample="PIN")
+        assert wait_for(lambda: state["safe"].get("phase") == "done", 15), state["safe"]
+        assert wait_for(lambda: state["scores"]["g3"]["best_ms"] == state["safe"]["ms"], 3)
+        assert [state["scores"][g]["tries"] for g in GROUPS] == [0, 0, 1, 0]
+        assert all(state["scores"][g]["wrong"] == 0 for g in GROUPS), state["results"][-4:]
+        # a cleared board: the running programs report the tasks again
+        control(action="reset")
+        assert wait_for(lambda: not state["scores"]["g3"]["done"]["builtin"], 3)
+        time.sleep(1)  # the last digit is read before its recording ends, and only one plays at a time
+        control(action="replay", sample="Victory")
+        assert wait_for(lambda: state["scores"]["g3"]["done"]["builtin"], 5), state["scores"]
 
         # Ctrl+C in a group's program: clean "offline", no waiting for the Last Will
         groups[0].send_signal(signal.SIGINT)

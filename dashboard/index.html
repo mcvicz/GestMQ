@@ -120,7 +120,7 @@
         <p class="hint">Publikuje to samo zdarzenie co kamera, na <code>gestmq/detector/gesture</code>.</p>
       </section>
       <section class="card span2">
-        <div class="card-head"><div><h2 class="card-title">Punkty w czasie</h2><p class="card-sub">od otwarcia tej strony</p></div>
+        <div class="card-head"><div><h2 class="card-title">Zaliczone zadania w czasie</h2><p class="card-sub">od otwarcia tej strony</p></div>
           <span class="spacer"></span><div class="legend" id="line-legend"></div></div>
         <div class="plot" id="line"><div class="xhair"></div></div>
       </section>
@@ -153,7 +153,8 @@
 // Broker: same host as this page, WebSocket port 9001; override with ?broker=host:port
 const brokerParam = new URLSearchParams(location.search).get("broker");
 const brokerUrl = "ws://" + (brokerParam || (location.hostname || "localhost") + ":9001");
-const GESTURES = ["Thumb_Up", "Thumb_Down", "Open_Palm", "Closed_Fist", "ILoveYou"];
+const GESTURES = ["Swipe_Left", "Swipe_Right", "Thumb_Up", "Thumb_Down", "Open_Palm", "Closed_Fist", "ILoveYou"];
+const TASKS = ["led", "builtin", "fingers", "safe"];
 const run = Math.random().toString(16).slice(2, 8);
 let seq = 0;
 
@@ -246,10 +247,10 @@ function renderKpis() {
   spark("s-lat", state.latencies.slice(-30), { min0: false });
 }
 
-// points over time: a snapshot every 2 s, thinned when the session gets long
+// tasks done over time: a snapshot every 2 s, thinned when the session gets long
 function snapshot() {
   const groups = groupsList(); if (!groups.length) return;
-  const p = {}; groups.forEach((g) => { p[g.id] = (state.scores[g.id] || {}).points || 0; });
+  const p = {}; groups.forEach((g) => { p[g.id] = TASKS.filter((t) => ((state.scores[g.id] || {}).done || {})[t]).length; });
   state.history.push({ t: Date.now(), p });
   if (state.history.length > 1600) state.history = state.history.filter((_, i) => i % 2 === 0 || i > 800);
 }
@@ -325,7 +326,7 @@ $("line").addEventListener("mousemove", (e) => {
   const xh = $("line").querySelector(".xhair");
   xh.style.display = "block"; xh.style.left = c.x(best.t) + "px"; xh.style.top = c.padT + "px"; xh.style.height = (c.H - c.padT - c.padB) + "px";
   const rows = groupsList().map((g) => [g, best.p[g.id] || 0]).sort((a, b) => b[1] - a[1])
-    .map(([g, v]) => '<div class="r" style="--c:' + safeColor(g.color) + '"><i></i>' + esc(g.name) + "<b>" + v + " pkt</b></div>").join("");
+    .map(([g, v]) => '<div class="r" style="--c:' + safeColor(g.color) + '"><i></i>' + esc(g.name) + "<b>" + v + " z " + TASKS.length + "</b></div>").join("");
   showTip(e, '<div class="t">' + new Date(best.t).toLocaleTimeString("pl-PL") + "</div>" + rows);
 });
 $("line").addEventListener("mouseleave", () => { hideTip(); $("line").querySelector(".xhair").style.display = "none"; });

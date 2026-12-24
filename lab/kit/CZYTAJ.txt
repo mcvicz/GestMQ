@@ -4,7 +4,7 @@ LABORATORIUM GESTMQ: STEROWANIE GESTAMI PRZEZ MQTT
 Kamera przy Raspberry Pi rozpoznaje dłoń i kilkanaście razy na sekundę wysyła
 przez broker MQTT 21 jej punktów. Wasz program (main.py) je odbiera, sam
 rozpoznaje gest i liczy palce, a wyniki wysyła do serwera. Serwer sprawdza je
-po swojej stronie i przyznaje punkty. Wszystko widać na projektorze.
+po swojej stronie i zalicza zadania. Wszystko widać na projektorze.
 
 Krok po kroku, z rysunkami: instrukcja.pdf. Tu jest tylko skrót.
 
@@ -33,14 +33,18 @@ nic nie trzeba instalować. Na Linuksie i macOS: python3 main.py (Python 3.9+).
 
 ZADANIA
 -------
-1. Diody (1 pkt)    wyślijcie polecenie "blink" na topic gestmq/led/cmd
-2. Gest (2 pkt)     porównajcie hand.gesture z nazwą waszego gestu
-3. Palce (3 pkt)    policzcie wyprostowane palce, bez kciuka
-4. Sejf (4 pkt)     wyślijcie PIN odczytany z palców na gestmq/<grupa>/pin
-Bonus (2 pkt)       czy kciuk jest wystawiony?
+1. Diody    wyślijcie polecenie "blink" na topic gestmq/led/cmd
+2. Gest     porównajcie hand.gesture z nazwą waszego gestu
+3. Palce    policzcie wyprostowane palce, bez kciuka
+4. Sejf     wyślijcie PIN odczytany z palców na gestmq/<grupa>/pin
+Bonus       czy kciuk jest wystawiony?
 
-Punkty za zadanie są raz. Każdy następny otwarty sejf to jeszcze 1 punkt.
-Złe zgłoszenie nie odejmuje punktów, a serwer napisze, co widział.
+Zaliczonego zadania program nie wysyła drugi raz. Złe zgłoszenie niczego
+nie psuje, a serwer napisze, co widział.
+
+Finał to wyścig. Projektor pokazuje waszą sekwencję czterech cyfr, ktoś z was
+pokazuje ją palcami, a zegar staje, gdy wasz program wyśle ją jak PIN do sejfu.
+Liczy się najlepszy czas. Zła cyfra nie przerywa próby, tylko kosztuje czas.
 
 
 DŁOŃ: 21 PUNKTÓW (rysunek: dlon.png)

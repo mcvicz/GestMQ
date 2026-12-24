@@ -9,7 +9,7 @@ import pytest
 
 from gestmq.tools import build_kit
 
-GESTURES = {"g1": "Thumb_Up", "g2": "Thumb_Down", "g3": "Victory", "g4": "Pointing_Up", "g0": "Open_Palm"}
+GESTURES = {"g1": "Open_Palm", "g2": "Closed_Fist", "g3": "Victory", "g4": "Pointing_Up", "g0": "Thumb_Up"}
 LED = 'lab.publish("___", {"action": "___", "led": lab.led})'
 GESTURE = 'hand.gesture == "___"'
 IF = "if hand.distance(0, ___) > hand.distance(0, ___):"
@@ -58,10 +58,7 @@ def offline_test(kit: Path, group: str = "g3", **changed: str) -> str:
 @pytest.mark.parametrize("group", GESTURES)
 def test_filled_in_template_is_right_for_every_group(kit, group):
     out = offline_test(kit, group)
-    if group == "g0":  # no recording of an open palm called Open_Palm: only checked live
-        assert out.count("DOBRZE") == 5
-    else:
-        assert out.count("DOBRZE") == 5 and "Wszystko działa" in out, out
+    assert out.count("DOBRZE") == 5 and "Wszystko działa" in out, out
 
 
 def test_untouched_template_says_where_the_blanks_are(kit):

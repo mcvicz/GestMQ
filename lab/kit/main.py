@@ -31,7 +31,7 @@ lab = Lab(GROUP, SERVER, text=TEXT, emoji=EMOJI, color=COLOR)
 
 
 # -------------------------------------------------------------
-# ZADANIE 1 (1 pkt): zapalcie swoje diody przez MQTT.
+# ZADANIE 1: zapalcie swoje diody przez MQTT.
 # Program wywołuje tę funkcję raz, zaraz po połączeniu.
 # -------------------------------------------------------------
 @lab.task1
@@ -44,9 +44,9 @@ def zapal_diody():
 
 
 # -------------------------------------------------------------
-# ZADANIE 2 (2 pkt): gest, który rozpoznaje MediaPipe.
+# ZADANIE 2: gest, który rozpoznaje MediaPipe.
 # Program wywołuje tę funkcję dla każdej klatki z kamery.
-# hand.gesture to nazwa gestu z tej klatki, np. "Open_Palm".
+# hand.gesture to nazwa gestu z tej klatki, np. "Thumb_Up".
 # -------------------------------------------------------------
 @lab.task2
 def nasz_gest(hand):
@@ -57,7 +57,7 @@ def nasz_gest(hand):
 
 
 # -------------------------------------------------------------
-# ZADANIE 3 (3 pkt): policzcie wyprostowane palce, bez kciuka.
+# ZADANIE 3: policzcie wyprostowane palce, bez kciuka.
 # Pętla for sprawdza po kolei cztery palce. Każdy palec ma cztery
 # punkty: mcp (nasada), pip (staw), dip (staw) i tip (czubek).
 # hand.distance(0, tip) to odległość nadgarstka (punkt 0) od czubka.
@@ -77,10 +77,11 @@ def ile_palcow(hand):
 
 
 # -------------------------------------------------------------
-# ZADANIE 4 (4 pkt): sejf. Kamera widzi PIN pokazywany palcami.
+# ZADANIE 4: sejf. Kamera widzi PIN pokazywany palcami.
 # Wasze liczenie z zadania 3 zamienia palce na cyfry. Program
 # wywołuje tę funkcję po każdej nowej cyfrze i podaje listę cyfr:
 # najpierw [3], potem [3, 1], potem [3, 1, 4], potem [3, 1, 4, 2].
+# Ten sam kod startuje w finale, czyli w wyścigu grup.
 # -------------------------------------------------------------
 @lab.task4
 def sejf(cyfry):
@@ -95,7 +96,7 @@ def sejf(cyfry):
 
 
 # -------------------------------------------------------------
-# BONUS dla szybkich (2 pkt): czy kciuk jest wystawiony?
+# BONUS dla szybkich: czy kciuk jest wystawiony?
 # Kciuk zgina się w poprzek dłoni, więc mierzcie od nasady małego
 # palca (punkt 17), a nie od nadgarstka. Czubek kciuka to punkt 4,
 # jego staw to punkt 3. Wzór macie w zadaniu 3.

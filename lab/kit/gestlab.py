@@ -14,8 +14,8 @@ Przepływ danych (topic, QoS, kto do kogo):
   gestmq/<grupa>/status   retained  "online" po połączeniu; "offline" wysyła
                                     broker (Last Will), gdy program zniknie
   gestmq/lab/info         retained  adresy serwera i zadania grup
-  gestmq/lab/safe         retained  runda sejfu: czy trwa i ile cyfr już było
-  gestmq/lab/scores       retained  punkty (dashboard na projektorze)
+  gestmq/lab/safe         retained  sejf albo wyścig: czy trwa, czyja kolej, ile cyfr już było
+  gestmq/lab/scores       retained  kto co zaliczył (dashboard na projektorze)
 
 Dlaczego tak:
 - Klatek jest dużo i liczy się tylko najnowsza, więc QoS 0 (bez potwierdzeń).
@@ -40,7 +40,7 @@ import threading
 import time
 import traceback
 from collections import Counter
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
@@ -55,6 +55,7 @@ ANSWER_WAIT_S = 3.0  # po tylu sekundach bez odpowiedzi serwera program podpowia
 BLANK = "___"  # puste miejsce do uzupełnienia w main.py
 TASK_NAMES = {"hello": "powitanie", "led": "zadanie 1", "builtin": "zadanie 2",
               "fingers": "zadanie 3", "thumb": "bonus", "safe": "zadanie 4"}
+ALL_TASKS = 4
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 try:  # konsola Windows bez UTF-8 nie wysypie się na polskich znakach
@@ -101,7 +102,7 @@ class Lab:
         self.target: Optional[Dict[str, Any]] = None  # zadania tej grupy, z gestmq/lab/info
         self._streak = {"builtin": 0, "fingers": 0, "thumb": 0, "folded": 0}
         self._folded: Optional[Tuple[Any, Any]] = None  # ostatnia klatka ze schowanym kciukiem
-        self._thumb_done = False
+        self._done: Set[str] = set()  # zaliczone, więc nie zgłaszamy ich drugi raz
         self._safe: Dict[str, Any] = {"on": False, "round": None}
         self._digits: List[int] = []  # cyfry odczytane w tej rundzie sejfu
         self._reader = DigitReader()
@@ -171,6 +172,7 @@ class Lab:
         client.message_callback_add("gestmq/detector/hand", self._on_hand)
         client.message_callback_add("gestmq/lab/info", self._on_info)
         client.message_callback_add("gestmq/lab/safe", self._on_safe)
+        client.message_callback_add("gestmq/lab/scores", self._on_scores)
         client.message_callback_add(self.topic("result"), self._on_result)
         try:
             client.connect(self.server, self.port, keepalive=10)
@@ -210,6 +212,7 @@ class Lab:
             ("gestmq/detector/hand", 0),
             ("gestmq/lab/info", 1),
             ("gestmq/lab/safe", 1),
+            ("gestmq/lab/scores", 1),
             (self.topic("result"), 1),
         ])
         if not self._hello_sent:
@@ -245,11 +248,27 @@ class Lab:
             return
         with self._lock:
             old, self._safe = self._safe, safe
-            if (safe.get("on"), safe.get("round")) == (old.get("on"), old.get("round")):
+            if all(safe.get(k) == old.get(k) for k in ("mode", "on", "round")):
                 return
             self._digits, self._reader = [], DigitReader()  # nowa runda: czytamy PIN od początku
-        if safe.get("on"):
+        if not safe.get("on"):
+            return
+        if safe.get("mode") != "race":
             self.say("Sejf: nowa runda, czekam na cyfry.")
+        elif self._my_turn():
+            self.say("Wyścig: wasza kolej! Pokażcie palcami: %s" % " ".join(map(str, safe.get("pin") or [])))
+        else:
+            self.say("Wyścig: teraz grupa %s." % safe.get("group"))
+
+    def _my_turn(self) -> bool:
+        """Czy czytamy teraz cyfry: w sejfie wszyscy, w wyścigu tylko grupa, która jest przy kamerze."""
+        return bool(self._safe.get("on")) and (self._safe.get("mode") != "race" or self._safe.get("group") == self.group)
+
+    def _on_scores(self, client, userdata, message) -> None:
+        """Prowadzący wyzerował tablicę: zgłaszamy zadania od nowa."""
+        done = ((self._decode(message.payload) or {}).get("scores") or {}).get(self.group, {}).get("done")
+        if done is not None:
+            self._done = {task for task in self._done if done.get(task)}
 
     def _on_hand(self, client, userdata, message) -> None:
         msg = self._decode(message.payload)
@@ -271,12 +290,12 @@ class Lab:
             times.append("od klatki %.0f ms" % result["latency_ms"])
         if sent:
             times.append("odpowiedź po %.0f ms" % ((time.monotonic() - sent[0]) * 1000))
-        task, points = result.get("task"), result.get("points") or 0
-        if task == "thumb" and result.get("ok"):
-            self._thumb_done = True
+        task = result.get("task")
+        if result.get("ok"):
+            self._done.add(task)
         text = "%s %s: %s" % ("[OK]" if result.get("ok") else "[NIE]", TASK_NAMES.get(task, task), result.get("reason"))
-        if points:
-            text += "  +%d pkt, razem %s" % (points, result.get("total"))
+        if result.get("first") and task != "thumb":
+            text += "  Macie %s z %d zadań." % (result.get("done"), ALL_TASKS)
         self.say(text + ("  (%s)" % ", ".join(times) if times else ""))
 
     def _check_pending(self) -> None:
@@ -297,17 +316,17 @@ class Lab:
             verdict3 = self._call("task3", hand)
         target = self.target or {}
 
-        # zadanie 2: funkcja zwraca True przez STABLE_FRAMES klatek z rzędu
-        if self._stable("builtin", verdict2 is True):
+        # zadanie 2: funkcja zwraca True przez STABLE_FRAMES klatek z rzędu; zaliczonego już nie zgłaszamy
+        if self._stable("builtin", verdict2 is True) and "builtin" not in self._done:
             self.claim("builtin", msg, gesture=hand.gesture if hand else None)
         # zadanie 3: wasza liczba palców przez STABLE_FRAMES klatek z rzędu
         hit = verdict3 is not None and verdict3 == target.get("fingers")
-        if self._stable("fingers", hit):
+        if self._stable("fingers", hit) and "fingers" not in self._done:
             self.claim("fingers", msg, count=verdict3)
-        if hand is not None and not self._thumb_done:
+        if hand is not None and "thumb" not in self._done:
             self._check_thumb(msg, self._call("bonus", hand))
         # zadanie 4: liczba palców przytrzymana przez chwilę to kolejna cyfra
-        if self._safe.get("on"):
+        if self._my_turn():
             self._read_digit(verdict3 if isinstance(verdict3, int) else None, msg.get("mono_ns") or 0)
 
         now = time.monotonic()
@@ -320,8 +339,8 @@ class Lab:
                     msg.get("frame"), hand.gesture, hand.score,
                     "TODO" if "task2" in self.blanks else {True: "TAK", False: "nie", None: "-"}.get(verdict2, repr(verdict2)),
                     "TODO" if "task3" in self.blanks else fingers_pl(verdict3) if isinstance(verdict3, int) else "-")
-            if self._safe.get("on"):
-                line += " | sejf: %s" % " ".join(map(str, self._digits + ["_"] * (4 - len(self._digits))))
+            if self._my_turn():
+                line += " | PIN: %s" % " ".join(map(str, self._digits + ["_"] * (4 - len(self._digits))))
             sys.stdout.write("\r" + line[:110].ljust(110))
             sys.stdout.flush()
             self._status_line = True
@@ -340,8 +359,14 @@ class Lab:
         digit = self._reader.feed(count, mono_ns)
         if digit is None or len(self._digits) >= 4:
             return
+        name = "Sejf"
+        if self._safe.get("mode") == "race":
+            name, target = "Wyścig", self._safe.get("pin") or []
+            if digit != target[len(self._digits)]:  # serwer też pomija złą cyfrę: tracicie tylko czas
+                self.say("Wyścig: widzę %d, a teraz ma być %d" % (digit, target[len(self._digits)]))
+                return
         self._digits.append(digit)
-        self.say("Sejf: cyfra %d, razem %s" % (digit, self._digits))
+        self.say("%s: cyfra %d, razem %s" % (name, digit, self._digits))
         if len(self._digits) == 4 and "task4" in self.blanks:
             self.say("Zadanie 4 czeka: w main.py, w linii %d, zostało puste miejsce %s."
                      % (self.blanks["task4"], BLANK))
