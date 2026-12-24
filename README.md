@@ -18,7 +18,7 @@ Projekt jest prowadzony jako zajęcia: wykład, demo i laboratorium, w którym 4
    make deploy
    ```
    Kopiuje kod, instaluje Mosquitto, Pythona z zależnościami i model, zakłada unity systemd i profil sieci `GestMQ`, po czym wszystko uruchamia. Pierwszy raz trwa kilka minut (pobiera ok. 150 MB), kolejne razy kilkanaście sekund. Na końcu wypisuje adresy.
-4. Otwórz **http://gestmq.local:8080**. Dashboard pokazuje status usług, kamerę, FPS, gesty i potwierdzenia. Przyciski „Symuluj gest” działają także bez kamery. Widok na projektor: **http://gestmq.local:8080/lab.html**.
+4. Otwórz **http://gestmq.local:8080**. Widok techniczny pokazuje status usług, kamerę, FPS, ruch MQTT, gesty, potwierdzenia i punkty w czasie. Przyciski „Symuluj gest” działają także bez kamery. Widok na projektor: **http://gestmq.local:8080/lab.html**.
 5. Na laptopie: `make laptop`. Gest (albo przycisk na dashboardzie) przełącza slajd, a dashboard pokazuje czas komendy i czas od klatki do potwierdzenia.
 
 Kamera wykrywa się sama: najpierw moduł CSI (picamera2, a na Pi 4 przez `rpicam-vid`), potem kamera USB. Bez kamery detektor działa dalej, dashboard pokazuje „brak kamery”, a podłączenie kamery wystarczy, żeby ruszyła. Każda kamera jest czytana w osobnym wątku, który trzyma tylko najnowszą klatkę, więc wolniejsze rozpoznawanie nie buduje opóźnienia.
@@ -105,7 +105,7 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 | `gestmq/tools/` | sztuczne gesty, budowa zestawu, nagrywanie próbek |
 | `lab/kit/` | zestaw dla studentów: `gestlab.py`, `main.py`, próbki, instrukcja `CZYTAJ.txt` |
 | `lab/rozwiazanie/` | rozwiązanie wzorcowe dla prowadzących |
-| `dashboard/` | `index.html` (widok techniczny) i `lab.html` (projektor); MQTT over WebSocket, działa offline |
+| `dashboard/` | `index.html` (widok techniczny) i `lab.html` (projektor: grupy, zgłoszenia, dłoń z kamery); MQTT over WebSocket, działa offline |
 | `deploy/` | Mosquitto, systemd, Wi-Fi AP, `install.sh`, zależności dla Pi, `lab.json` |
 | `tests/` | testy jednostkowe i end-to-end przez prawdziwego Mosquitto |
 

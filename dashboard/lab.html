@@ -9,28 +9,22 @@
 <link rel="stylesheet" href="ui.css">
 <title>GestMQ Lab</title>
 <style>
-  /* Projector view of the lab (ui.css holds the shared design system). One screen at 1920x1080
-     and 1440x900, no scrolling: header, KPI row, then [groups / points chart + feed] | [hand, a third of the width].
-     Charts are hand-written SVG over data kept in memory since the page was opened. */
-  :root { --side: 38vw; --bone: rgba(220, 226, 238, .42); }
+  /* Projector view of the lab (ui.css holds the shared design system). One screen, no scrolling:
+     header, then [four groups / their claims] | [hand]. What a group has to read from its desk is big;
+     message rates, charts and services are on the technical view (index.html). */
+  :root { --side: 43vw; --bone: #7C8394; }
   html, body { height: 100%; }
   body { overflow: hidden; }
   .app { height: 100vh; }
-  .page { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: var(--gap); padding: 1.2rem 1.5rem 1.3rem; min-width: 0; min-height: 0; }
+  .page { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); padding: 1.1rem 1.4rem 1.2rem; min-width: 0; min-height: 0; }
 
   /* --- header: what the groups have to type ------------------------------------ */
   .top { display: flex; align-items: center; gap: .8rem 1.4rem; min-width: 0; }
-  .title h1 { font: 650 1.55rem/1.1 var(--font); letter-spacing: -.02em; }
-  .title p { margin-top: .3rem; font: 400 .82rem/1 var(--font); color: var(--muted); white-space: nowrap; }
-  .connect { flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: stretch;
-             background: var(--card); border: 1px solid var(--line); border-radius: 1rem; }
-  .connect > div { min-width: 0; padding: .6rem 1.3rem .7rem; }
-  .connect > div + div { border-left: 1px solid var(--line); }
-  .connect .label { display: flex; align-items: center; gap: .45rem; margin-bottom: .3rem; }
-  .connect .label svg { width: .95rem; height: .95rem; }
-  .connect dd { margin: 0; font: 600 1.62rem/1.15 var(--font); letter-spacing: -.015em; font-variant-numeric: tabular-nums;
-                overflow-wrap: anywhere; }
-  .connect dd small { font: 500 .78rem/1 var(--font); color: var(--muted); letter-spacing: 0; margin-left: .2rem; }
+  .connect { margin: 0; flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 2.4rem; }
+  .connect > div { min-width: 0; display: flex; align-items: baseline; gap: .7rem; }
+  .connect dt { font: 500 1rem/1 var(--font); color: var(--muted); }
+  .connect dd { margin: 0; font: 650 1.7rem/1.2 var(--font); letter-spacing: -.015em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .connect dd small { font: 500 .85rem/1 var(--font); color: var(--muted); letter-spacing: 0; margin-left: .2rem; }
   .connect .sep { color: var(--faint); font-weight: 400; margin: 0 .45rem; }
   #kit { color: var(--accent-ink); }
   .modes { display: flex; align-items: center; gap: .7rem; }
@@ -49,183 +43,126 @@
   .menu hr { border: 0; border-top: 1px solid var(--line-2); margin: 1rem 0; }
   #reset { width: 100%; }
 
-  /* --- KPI row ------------------------------------------------------------------ */
-  .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gap); }
-  .kpi { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label label" "value spark" "note note";
-         column-gap: .6rem; padding: .85rem 1.1rem .8rem; }
-  .kpi .label { grid-area: label; margin-bottom: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kpi .value { grid-area: value; display: flex; align-items: baseline; gap: .3rem; white-space: nowrap; }
-  .kpi .value b { font: 650 2.05rem/1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-  .kpi .value span { font: 500 .85rem/1 var(--font); color: var(--muted); }
-  .kpi .note { grid-area: note; margin-top: .5rem; font: 400 .74rem/1.1 var(--font); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kpi .spark { grid-area: spark; align-self: end; width: 6.2rem; height: 2.1rem; display: block; overflow: visible; }
-  .kpi .side { grid-area: spark; align-self: center; display: flex; flex-direction: column; align-items: flex-end; gap: .45rem; }
-  .gdots { display: flex; gap: .35rem; }
-  .gdots i { width: .8rem; height: .8rem; border-radius: 50%; background: var(--c); }
-  .gdots i.off { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--c) 55%, transparent); }
-
-  /* --- main area -------------------------------------------------------------------- */
+  /* --- main area: the group tiles keep their height, the claims list takes what is left ------- */
   .main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); gap: var(--gap); min-height: 0; }
-  .left { display: grid; grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--gap); min-height: 0; min-width: 0; }
-  .right { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
+  .left { display: grid; grid-template-rows: minmax(35rem, 1fr) minmax(0, 14rem); gap: var(--gap); min-height: 0; min-width: 0; }
 
-  /* --- group cards ---------------------------------------------------------------- */
+  /* --- group tiles ---------------------------------------------------------------- */
   .groups { display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); min-height: 0; }
-  .group { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto auto;
-           grid-template-areas: "head score" "prog score" "show show" "last last"; gap: .6rem 1rem; overflow: hidden;
-           padding: .8rem 1.05rem .75rem; transition: border-color .25s, background-color .25s, box-shadow .25s; }
-  .g-head { grid-area: head; display: flex; align-items: center; gap: .75rem; min-width: 0; }
-  .avatar { flex: none; width: 2.35rem; height: 2.35rem; border-radius: .75rem; display: grid; place-items: center;
-            background: var(--c); color: var(--on-c, #fff); font: 700 .85rem/1 var(--font); letter-spacing: .01em; }
-  .group.offline .avatar { background: var(--card-3); color: var(--muted); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--c) 55%, transparent); }
-  .g-name { min-width: 0; display: flex; align-items: baseline; gap: .55rem; }
-  .g-name .name { font: 600 1.25rem/1.1 var(--font); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .g-name .gid { font: 500 .85rem/1 var(--font); color: var(--muted); }
-  .g-head .pill { margin-left: .2rem; }
-  .g-prog { grid-area: prog; display: flex; align-items: center; gap: 1.1rem; min-width: 0; min-height: 0; }
-  .ring { position: relative; flex: none; width: 3.5rem; height: 3.5rem; }
-  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
-  .ring .track { stroke: var(--card-3); }
-  .ring .arc { stroke: var(--c); transition: stroke-dashoffset .6s cubic-bezier(.3, .7, .3, 1); }
-  .ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-  .ring b { font: 650 .95rem/1 var(--font); font-variant-numeric: tabular-nums; }
-  .ring small { display: block; margin-top: .15rem; font: 500 .62rem/1 var(--font); color: var(--muted); }
-  .tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; min-width: 0; }
-  .task { display: flex; align-items: center; gap: .55rem; min-width: 0; font: 500 .84rem/1.15 var(--font); color: var(--muted); white-space: nowrap; }
-  .task i { flex: none; position: relative; width: 1.05rem; height: 1.05rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--faint); }
-  .task em { font-style: normal; font-weight: 500; color: var(--faint); width: .6rem; }
-  .task b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
-  .task.done { color: var(--ink); }
-  .task.done b { font-weight: 600; }
-  .task.done i { background: var(--c); box-shadow: none; }
-  .task.done i::after { content: ""; position: absolute; left: 36%; top: 20%; width: 24%; height: 44%;
-                        border: solid var(--on-c, #fff); border-width: 0 2px 2px 0; transform: rotate(42deg); }
-  .g-score { grid-area: score; align-self: center; text-align: right; padding-top: .2rem; }
-  .g-score .points { display: inline-block; font: 650 3rem/.95 var(--font); letter-spacing: -.045em; font-variant-numeric: tabular-nums; transform-origin: right center; }
-  .g-score .unit { margin-left: .3rem; font: 500 .9rem/1 var(--font); color: var(--muted); }
-  .g-score .counts { margin-top: .55rem; font: 400 .78rem/1.2 var(--font); color: var(--muted); white-space: nowrap; }
-  .g-score .counts b { font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  /* the group's own text/emoji/colour */
-  .show { --show: var(--c); grid-area: show; display: flex; align-items: center; gap: .7rem; min-width: 0; height: 2.2rem; padding: 0 .9rem;
+  .group { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: .8rem; overflow: hidden; padding: .95rem 1.1rem .85rem;
+           transition: border-color .25s, background-color .25s, box-shadow .25s; }
+  .g-head { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+  .g-head i { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--c); }
+  .group.offline .g-head i { background: transparent; box-shadow: inset 0 0 0 .18rem var(--c); }
+  .g-head .name { min-width: 0; font: 650 1.6rem/1.15 var(--font); letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-head .st { display: none; }
+  .group.offline .st { display: inline-flex; }
+  .g-score { margin-left: auto; white-space: nowrap; }
+  .g-score .points { display: inline-block; font: 700 2.7rem/.95 var(--font); letter-spacing: -.04em; font-variant-numeric: tabular-nums; transform-origin: right center; }
+  .g-score .unit { margin-left: .3rem; font: 500 1rem/1 var(--font); color: var(--muted); }
+  .tasks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr) minmax(0, .85fr); gap: .5rem; }
+  .task { position: relative; min-width: 0; padding: .6rem .55rem .6rem .65rem; border-radius: .75rem; background: var(--card-2);
+          border: 1px solid transparent; color: var(--ink-2); transition: background-color .2s, border-color .2s; }
+  .task .pic { display: block; height: 1.9rem; font: 700 1.7rem/1.9rem var(--font); color: var(--ink); }
+  .task .pic svg { width: 1.6rem; height: 1.9rem; }
+  .task b { display: block; margin-top: .3rem; font: 600 .95rem/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task .tick { position: absolute; right: .6rem; top: .65rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--faint); }
+  .task.done { background: color-mix(in oklab, var(--c) 17%, var(--card)); color: var(--ink); }
+  .task.done .tick { background: var(--c); box-shadow: none; }
+  .task.done .tick::after { content: ""; position: absolute; left: 37%; top: 20%; width: 24%; height: 44%;
+                            border: solid var(--on-c, #fff); border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); }
+  /* the text, emoji and colour the group sends with its claims */
+  .show { --show: var(--c); display: flex; align-items: center; gap: .8rem; min-width: 0; padding: 0 1rem;
           border-radius: .75rem; background: color-mix(in oklab, var(--show) 16%, var(--card)); overflow: hidden;
-          color: oklch(from var(--show) max(l, .82) c h); font: 600 1.05rem/1.1 var(--font); }
-  .show .emoji { font-size: 1.3rem; line-height: 1; }
-  .show .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .show.empty { background: var(--card-2); color: var(--faint); font: 400 .88rem/1.1 var(--font); }
-  .last { grid-area: last; display: flex; align-items: center; gap: .6rem; min-width: 0; height: 1.3rem;
-          font: 400 .8rem/1.2 var(--font); color: var(--muted); }
+          color: oklch(from var(--show) max(l, .82) c h); font: 650 1.45rem/1.15 var(--font); letter-spacing: -.01em; }
+  .show .emoji { font-size: 1.9rem; line-height: 1; }
+  .show .emoji:empty { display: none; }
+  .show .text { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  .show.empty { background: transparent; border: 1px dashed var(--line-2); color: var(--faint); font: 400 1rem/1.2 var(--font); letter-spacing: 0; }
+  .last { display: flex; align-items: center; gap: .6rem; min-width: 0; min-height: 1.5rem; font: 400 .95rem/1.25 var(--font); color: var(--muted); }
   .last .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .last.bad .txt { color: var(--ink-2); }
+  .last.bad .txt { color: var(--ink); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .last .pill, .feed .pill { font-size: .82rem; }
   /* the camera sees this group's gesture right now (computed here from the hand stream, also for offline groups) */
-  .group.live { border-color: color-mix(in oklab, var(--c) 75%, transparent); background-color: color-mix(in oklab, var(--c) 10%, var(--card));
-                box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 45%, transparent), 0 0 2.2rem color-mix(in oklab, var(--c) 18%, transparent); }
-  .task.live { color: var(--ink); }
-  .task.live b { font-weight: 650; }
-  .task.live i { background: color-mix(in oklab, var(--c) 35%, transparent); box-shadow: inset 0 0 0 2px var(--c); }
-  .task.done.live i { background: var(--c); box-shadow: 0 0 0 .22rem color-mix(in oklab, var(--c) 35%, transparent); }
+  .group.live { border-color: var(--c); background-color: color-mix(in oklab, var(--c) 10%, var(--card)); box-shadow: 0 0 0 1px var(--c); }
+  .task.live { border-color: var(--c); background: color-mix(in oklab, var(--c) 38%, var(--card)); color: var(--ink); }
   .group.flash { animation: flash 1.4s ease-out; }
   .group.flash .points { animation: pop .7s cubic-bezier(.2, .7, .3, 1); }
-  @keyframes flash { 0% { border-color: var(--c); background: color-mix(in oklab, var(--c) 13%, var(--card)); }
+  @keyframes flash { 0% { border-color: var(--c); background: color-mix(in oklab, var(--c) 16%, var(--card)); }
                      100% { border-color: var(--line); background: var(--card); } }
   @keyframes pop { 0% { transform: scale(1); } 30% { transform: scale(1.12); } 100% { transform: scale(1); } }
 
-  /* --- charts ----------------------------------------------------------------------- */
-  .charts { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--gap); min-height: 0; }
-  .chart { display: flex; flex-direction: column; padding-bottom: .9rem; }
-  .chart .card-head { margin-bottom: .5rem; }
-  .plot { position: relative; flex: 1 1 0; min-height: 0; }
-  .plot svg { position: absolute; inset: 0; display: block; overflow: visible; }
-  .plot .xhair { position: absolute; top: 0; width: 1px; background: rgba(255, 255, 255, .18); pointer-events: none; display: none; }
-  .ln { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
-  .cap { fill: var(--ink); font: 600 .9rem var(--font); font-variant-numeric: tabular-nums; }
-  .capw { fill: var(--muted); font-weight: 500; }
-  .xl { fill: var(--ink-2); font: 500 .8rem var(--font); }
+  /* --- claims: one row per claim, the server's answer lands in the same row -------------------- */
+  .feedcard { display: flex; flex-direction: column; padding: .95rem 1.2rem .4rem; overflow: hidden; }
+  .feedcard .card-head { flex-wrap: nowrap; margin-bottom: .4rem; }
+  .card-title { font-size: 1.15rem; }
+  .fact { font: 400 .95rem/1.2 var(--font); color: var(--muted); white-space: nowrap; }
+  .fact b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .feed { flex: 1 1 0; min-height: 0; overflow: hidden; }
+  .feed .row { display: grid; grid-template-columns: 5rem 6.4rem 7.6rem 4.4rem minmax(0, 1fr) auto; align-items: center; gap: .7rem;
+               height: 2.3rem; border-top: 1px solid var(--line); font: 400 .98rem/1.2 var(--font); white-space: nowrap; }
+  .feed .row:first-child { border-top: 0; }
+  .feed .row > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .feed .t, .feed .ms { color: var(--faint); font-variant-numeric: tabular-nums; }
+  .feed .g { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+  .feed .g i { flex: none; width: .65rem; height: .65rem; border-radius: 50%; background: var(--c, var(--faint)); }
+  .feed .what { color: var(--ink); font-weight: 500; }
+  .feed .x { color: var(--ink-2); }
+  .feed .row.new { animation: rowin .5s ease-out; }
+  @keyframes rowin { from { background: rgba(255, 255, 255, .05); } to { background: transparent; } }
+  .empty-note { padding: .8rem 0; color: var(--faint); font-size: 1rem; }
 
-  /* --- hand card ------------------------------------------------------------------- */
-  .hand { display: flex; flex-direction: column; gap: .75rem; min-height: 0; }
-  .hand .card-head { margin-bottom: 0; }
-  .canvas-wrap { position: relative; flex: 1 1 0; min-height: 12rem; border-radius: .85rem; overflow: hidden;
-                 background: radial-gradient(120% 90% at 50% 40%, #191D25, #12151B); border: 1px solid var(--line); }
+  /* --- hand ------------------------------------------------------------------- */
+  .hand { display: flex; flex-direction: column; gap: .9rem; min-height: 0; }
+  .hand .card-head { margin-bottom: 0; flex-wrap: nowrap; }
+  .canvas-wrap { position: relative; flex: 1 1 0; min-height: 12rem; border-radius: .85rem; overflow: hidden; background: #0F1116; }
   #hand { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .nohand { position: absolute; inset: 0; display: grid; place-content: center; gap: .7rem; justify-items: center;
-            color: var(--muted); font: 400 1rem/1.3 var(--font); text-align: center; }
-  .nohand svg { width: 2.6rem; height: 2.6rem; color: var(--faint); }
-  .hand-key { display: grid; gap: .32rem; font: 500 .72rem/1 var(--font); color: var(--muted); }
-  .hand-key span { display: inline-flex; align-items: center; gap: .35rem; }
-  .hand-key i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--c); }
-  .hand-key i.bar { width: .9rem; height: .22rem; border-radius: 1rem; }
-  .readout { display: grid; grid-template-columns: 1.3fr .9fr 1.2fr; gap: .8rem; }
-  .readout > div { min-width: 0; padding: .55rem .75rem .6rem; background: var(--card-2); border-radius: .75rem; }
-  .readout .label { font-size: .74rem; margin-bottom: .3rem; white-space: nowrap; }
-  .readout b { display: block; font: 600 1.35rem/1.15 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #count { color: var(--accent-ink); }
-  .meter { height: .5rem; margin-top: .45rem; border-radius: 1rem; background: var(--card-3); overflow: hidden; }
+  .nohand { position: absolute; inset: 0; display: grid; place-content: center; gap: .5rem; justify-items: center; padding: 0 2rem;
+            color: var(--ink-2); font: 600 1.35rem/1.3 var(--font); text-align: center; }
+  .nohand small { max-width: 26rem; font: 400 1rem/1.4 var(--font); color: var(--muted); }
+  .hand-key { display: flex; gap: 1.1rem; font: 500 .9rem/1 var(--font); color: var(--muted); white-space: nowrap; }
+  .hand-key span { display: inline-flex; align-items: center; gap: .45rem; }
+  .hand-key i { width: 1.1rem; height: .32rem; border-radius: 1rem; background: var(--c); }
+  .readout { display: grid; grid-template-columns: 1.7fr .8fr 1.1fr; gap: 1.4rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+  .readout > div { min-width: 0; }
+  .readout .label { font-size: .95rem; margin-bottom: .35rem; white-space: nowrap; }
+  .readout b { display: block; font: 650 1.9rem/1.15 var(--font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meter { height: .55rem; margin-top: .75rem; border-radius: 1rem; background: var(--card-3); overflow: hidden; }
   .meter i { display: block; height: 100%; width: 0; border-radius: 1rem; background: var(--accent); transition: width .1s; }
   .pinch-row { display: flex; align-items: baseline; justify-content: space-between; }
-  .pinch-row b { font-size: 1rem; }
-  .leds-row { display: flex; align-items: center; gap: 1rem; }
-  .leds { display: flex; gap: 1.1rem; }
-  .led-item { display: inline-flex; align-items: center; gap: .45rem; font: 500 .8rem/1 var(--font); color: var(--muted); }
-  .led { width: 1.15rem; height: 1.15rem; border-radius: 50%; transition: background .08s, box-shadow .08s;
-         background: color-mix(in oklab, currentColor 16%, var(--card-2)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, currentColor 40%, transparent); }
+  .pinch-row b.label { font: 600 .95rem/1.2 var(--font); letter-spacing: 0; color: var(--ink-2); margin: 0; }
+  .leds-row { display: flex; align-items: center; gap: 1.4rem; }
+  .leds-row .label { font-size: .95rem; }
+  .leds { display: flex; gap: 1.5rem; }
+  .led-item { display: inline-flex; align-items: center; gap: .4rem; }
+  .led { width: 1.3rem; height: 1.3rem; border-radius: 50%; transition: background .08s, box-shadow .08s;
+         background: color-mix(in oklab, currentColor 16%, var(--card-2)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, currentColor 45%, transparent); }
   .led.lit { background: currentColor; box-shadow: 0 0 0 .3rem color-mix(in oklab, currentColor 28%, transparent); }
-
-  /* --- feed ---------------------------------------------------------------------------- */
-  .feedcard { display: flex; flex-direction: column; padding-bottom: .6rem; }
-  .feedcard .card-head { margin-bottom: .35rem; }
-  .feed { flex: 1 1 0; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 2.2rem), transparent);
-          mask-image: linear-gradient(#000 calc(100% - 2.2rem), transparent); }
-  .feed .row { display: grid; grid-template-columns: 4.6rem 3.1rem 4.8rem minmax(0, 1fr); align-items: center; gap: .6rem;
-               height: 2.15rem; border-top: 1px solid var(--line); font: 400 .82rem/1 var(--font); }
-  .feed .row:first-child { border-top: 0; }
-  .feed .t { color: var(--faint); font-variant-numeric: tabular-nums; }
-  .feed .g { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; color: var(--ink-2); }
-  .feed .g i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--c, var(--faint)); }
-  .feed .x { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
-  .feed .claim .x { color: var(--muted); }
-  .feed .row.new { animation: rowin .5s ease-out; }
-  @keyframes rowin { from { background: rgba(255, 255, 255, .04); } to { background: transparent; } }
-  .empty-note { padding: 1rem 0; color: var(--faint); font-size: .85rem; }
   #confetti { position: fixed; inset: 0; pointer-events: none; width: 100vw; height: 100vh; z-index: 60; }
 
-  /* wide or short, e.g. a full HD browser window that is not full screen, or 1366x768: the group's text
-     and the last answer share one row, so the three tasks keep their height */
-  @media (min-aspect-ratio: 181/100), (min-aspect-ratio: 3/2) and (max-height: 800px) {
-    .group { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
-             grid-template-areas: "head score" "prog score" "show last"; gap: .45rem .9rem; padding: .7rem 1.05rem; }
-    .show { height: 1.9rem; font-size: .95rem; }
-    .last { height: 1.9rem; }
-    .tasks { gap: .22rem; }
-  }
-  /* 4:3 projectors (1024x768): narrower hand column */
+  /* 4:3 projectors (1024x768): narrower hand column, no icon rail */
   @media (max-aspect-ratio: 3/2) {
-    :root { --side: 36vw; }
-    .title { display: none; }
+    :root { --side: 38vw; }
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .rail, .modes > .label, .hand-key { display: none; }
+    .connect { gap: .2rem 1.6rem; }
     .connect dd { font-size: 1.35rem; }
-    .modes > .label { display: none; }
-    .kpi .spark { width: 4rem; }
-    .ring, .g-name .gid { display: none; }
-    .group { grid-template-areas: "head head" "prog score" "show show" "last last"; }
-    .g-score .points { font-size: 2.5rem; }
-    .hand-key { display: none; }
-    .readout { gap: .5rem; }
-    .readout b { font-size: 1rem; }
-    .charts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .readout { gap: .8rem; }
+    .readout b { font-size: 1.35rem; }
+    .feed .row { grid-template-columns: 5.6rem 7rem 4.2rem minmax(0, 1fr) auto; }
+    .feed .t { display: none; }
   }
   /* small windows: one column, scrolling */
-  @media (max-width: 1000px), (max-height: 640px) {
+  @media (max-width: 1000px), (max-height: 600px) {
     body { overflow: auto; }
     .app { height: auto; }
-    .rail { position: sticky; }
     .top { flex-wrap: wrap; }
-    .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .main, .left, .charts { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-    .right { grid-template-rows: none; }
+    .main, .left { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
     .canvas-wrap { flex: none; aspect-ratio: 4 / 3; }
-    .groups { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
-    .chart { height: 18rem; }
-    .feedcard { height: 22rem; }
+    .group { min-height: 17rem; }
+    .feedcard { height: 20rem; }
   }
+  @media (max-width: 700px) { .groups { grid-template-columns: minmax(0, 1fr); } .app { grid-template-columns: minmax(0, 1fr); } .rail { display: none; } }
 </style>
 </head>
 <body>
@@ -249,13 +186,12 @@
 
   <div class="page">
     <header class="top">
-      <div class="title"><h1>Lab</h1><p>Zajęcia na żywo</p></div>
       <dl class="connect">
-        <div><dt class="label"><svg class="ico-svg" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.8"/><path d="M8 7.25h.01M8 16.75h.01"/></svg>Serwer</dt><dd id="addr">…</dd></div>
-        <div><dt class="label"><svg class="ico-svg" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></svg>Zestaw dla grup</dt><dd id="kit">…</dd></div>
+        <div><dt>Serwer</dt><dd id="addr">…</dd></div>
+        <div><dt>Zestaw</dt><dd id="kit">…</dd></div>
       </dl>
       <span class="spacer"></span>
-      <div class="modes"><span class="label">Tryb</span><span id="modes" class="seg"></span></div>
+      <div class="modes"><span class="label">Gesty sterują</span><span id="modes" class="seg"></span></div>
       <div class="tools" id="tools">
         <button id="tools-btn" class="btn" aria-haspopup="true" aria-expanded="false">
           <svg class="ico-svg" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Narzędzia</button>
@@ -269,61 +205,34 @@
       </div>
     </header>
 
-    <section class="kpis">
-      <article class="card kpi"><span class="label">Klatki dłoni</span>
-        <div class="value"><b id="k-fps">—</b><span>/s</span></div><span class="note">ostatnia minuta</span><svg class="spark" id="s-fps"></svg></article>
-      <article class="card kpi"><span class="label">Strumień dłoni</span>
-        <div class="value"><b id="k-kb">—</b><span>KB/s</span></div><span class="note" id="n-kb">ostatnia minuta</span><svg class="spark" id="s-kb"></svg></article>
-      <article class="card kpi"><span class="label">Opóźnienie zgłoszeń</span>
-        <div class="value"><b id="k-lat">—</b><span>ms</span></div><span class="note">mediana z 20 ostatnich</span><svg class="spark" id="s-lat"></svg></article>
-      <article class="card kpi"><span class="label">Wiadomości MQTT</span>
-        <div class="value"><b id="k-msg">—</b><span>/s</span></div><span class="note">odebrane przez tę stronę</span><svg class="spark" id="s-msg"></svg></article>
-      <article class="card kpi"><span class="label">Grupy online</span>
-        <div class="value"><b id="k-online">—</b><span id="k-groups">/4</span></div><span class="note" id="n-online">status z Last Will</span>
-        <div class="side"><span class="gdots" id="gdots"></span></div></article>
-      <article class="card kpi"><span class="label">Poprawne zgłoszenia</span>
-        <div class="value"><b id="k-ok">—</b></div><span class="note" id="n-ok">błędne: —</span>
-        <div class="side"><span class="pill" id="k-okrate">+0 / min</span></div></article>
-    </section>
-
     <section class="main">
       <div class="left">
         <div id="groups" class="groups"></div>
-        <div class="charts">
-          <article class="card chart">
-            <div class="card-head"><div><h2 class="card-title">Punkty w czasie</h2><p class="card-sub">od otwarcia tej strony</p></div>
-              <span class="spacer"></span><div class="legend" id="line-legend"></div></div>
-            <div class="plot" id="line"><div class="xhair"></div></div>
-          </article>
-          <article class="card feedcard">
-            <div class="card-head"><h2 class="card-title">Zgłoszenia i odpowiedzi</h2><span class="spacer"></span><span class="pill accent dot">na żywo</span></div>
-            <div id="feed" class="feed"><div class="empty-note">Tu pojawią się zgłoszenia grup i odpowiedzi serwera.</div></div>
-          </article>
-        </div>
-      </div>
-
-      <div class="right">
-        <article class="card hand">
-          <div class="card-head"><div><h2 class="card-title">Dłoń z kamery</h2><p class="card-sub">21 punktów przez MQTT, bez obrazu z kamery</p></div><span class="spacer"></span>
-            <div class="hand-key"><span><i style="--c: var(--ok)"></i>palec wyprostowany</span><span><i style="--c: var(--bad)"></i>palec zgięty</span><span><i class="bar" style="--c: var(--accent)"></i>ślad wskazującego</span></div></div>
-          <div class="canvas-wrap">
-            <canvas id="hand"></canvas>
-            <div id="nohand" class="nohand"><svg class="ico-svg" viewBox="0 0 24 24"><path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.3 13.6a1.5 1.5 0 0 1 2.4-1.8L7 12"/></svg>czekam na dane z kamery…</div>
-          </div>
-          <div class="readout">
-            <div><div class="label">Gest (MediaPipe)</div><b id="gesture">—</b></div>
-            <div><div class="label">Palce (wzorzec)</div><b id="count">—</b></div>
-            <div title="Kciuk dotyka palca wskazującego = 100%"><div class="pinch-row"><span class="label">Perfect</span><b id="pinch-val" class="label">—</b></div>
-              <div class="meter"><i id="pinch"></i></div></div>
-          </div>
-          <div class="leds-row"><span class="label">LED-y grup</span><span id="leds" class="leds"></span></div>
+        <article class="card feedcard">
+          <div class="card-head"><h2 class="card-title">Zgłoszenia grup</h2><span class="spacer"></span>
+            <span class="fact" title="Mediana z 20 ostatnich zgłoszeń">od klatki do odpowiedzi: <b id="lat">—</b></span></div>
+          <div id="feed" class="feed"><div class="empty-note">Tu pojawią się zgłoszenia grup i odpowiedzi serwera.</div></div>
         </article>
-
       </div>
+
+      <article class="card hand">
+        <div class="card-head"><h2 class="card-title">Dłoń z kamery</h2><span id="cam" class="pill dot">kamera: czekam</span><span class="spacer"></span>
+          <div class="hand-key"><span><i style="--c: var(--accent)"></i>wyprostowany</span><span><i style="--c: var(--bone)"></i>zgięty</span></div></div>
+        <div class="canvas-wrap">
+          <canvas id="hand"></canvas>
+          <div id="nohand" class="nohand"><span id="nohand-title">Czekam na kamerę…</span><small id="nohand-hint"></small></div>
+        </div>
+        <div class="readout">
+          <div><div class="label">Gest</div><b id="gesture">—</b></div>
+          <div><div class="label">Palce</div><b id="count">—</b></div>
+          <div title="Kciuk dotyka palca wskazującego = 100%"><div class="pinch-row"><span class="label">Perfect</span><b id="pinch-val" class="label">—</b></div>
+            <div class="meter"><i id="pinch"></i></div></div>
+        </div>
+        <div class="leds-row"><span class="label">LED-y na płytce</span><span id="leds" class="leds"></span></div>
+      </article>
     </section>
   </div>
 </div>
-<div id="tip" class="tip"></div>
 <canvas id="confetti"></canvas>
 
 <script src="mqtt.min.js"></script>
@@ -331,23 +240,25 @@
 "use strict";
 const params = new URLSearchParams(location.search);
 const brokerUrl = "ws://" + (params.get("broker") || (location.hostname || "localhost") + ":9001");
-const MODES = [["slides", "Wykład"], ["media", "Media"], ["lab", "Lab"]];
-const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
-               [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const MODES = [["slides", "Slajdy", "Kciuk w górę i w dół przełącza slajdy na laptopie"],
+               ["media", "Media", "Gesty sterują odtwarzaczem na laptopie"],
+               ["lab", "Lab", "Tryb zajęć: gesty liczą się tylko grupom, laptop nie reaguje"]];
+// MediaPipe names as pictures; the groups still need the exact name for their code
+const PICS = { Thumb_Up: "👍", Thumb_Down: "👎", Victory: "✌️", Pointing_Up: "☝️", Open_Palm: "✋", Closed_Fist: "✊", ILoveYou: "🤟" };
+const TASKS = ["hello", "builtin", "fingers"];
+const PALM = [[0, 1], [0, 5], [5, 9], [9, 13], [13, 17], [0, 17]];
 const FINGERS = {thumb: [1,2,3,4], index: [5,6,7,8], middle: [9,10,11,12], ring: [13,14,15,16], pinky: [17,18,19,20]};
 const $ = (id) => document.getElementById(id);
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const time = () => new Date().toLocaleTimeString("pl-PL");
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // anyone on the broker can publish lab/info: only well-formed colours go into SVG markup
 const safeColor = (c) => typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c) ? c : "#8B92A2";
 const groupsList = () => (state.info && Array.isArray(state.info.groups) ? state.info.groups : []);
 
 const state = { info: null, scores: {}, status: {}, shows: {}, last: {}, mode: null,
-                hand: null, handAt: 0, frameW: 640, frameH: 480, trail: [], stream: [], leds: [],
-                live: {}, streak: {}, victory: 0,
-                msgs: [], latencies: [], history: [], okHist: [], fps: [], kb: [], mps: [] };
+                hand: null, handAt: 0, frameW: 640, frameH: 480, trail: [], leds: [],
+                live: {}, streak: {}, victory: 0, camera: undefined, fps: null, frameAt: 0, replay: false, latencies: [], rows: new Map() };
 
 // --- finger count: same rules as gestmq/reference.py --------------------
 function px(h, i) { return [h.lm[i][0] * (h.w || 640), h.lm[i][1] * (h.h || 480)]; }
@@ -361,7 +272,7 @@ function fingersUp(h) { return Object.keys(FINGERS).filter((f) => isUp(h, f)); }
 
 // --- hand canvas ------------------------------------------------------------
 const C = {};
-function readColors() { ["--accent", "--bone", "--ok", "--bad", "--ink-2", "--muted", "--card"].forEach((n) => { C[n] = css(n); }); }
+function readColors() { ["--accent", "--bone", "--muted"].forEach((n) => { C[n] = css(n); }); }
 
 function drawHand() {
   const c = $("hand"), ctx = c.getContext("2d");
@@ -377,8 +288,7 @@ function drawHand() {
   const fit = Math.min(r.width / state.frameW, r.height / state.frameH);
   const bw = state.frameW * fit, bh = state.frameH * fit, ox = (r.width - bw) / 2, oy = (r.height - bh) / 2;
   const k = bw / 480;  // line widths follow the frame size
-  ctx.strokeStyle = "rgba(255, 255, 255, .06)"; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.roundRect(ox + .5, oy + .5, bw - 1, bh - 1, .6 * rem()); ctx.stroke();
+  ctx.fillStyle = "#1D2129"; ctx.fillRect(ox, oy, bw, bh);
 
   // pointer trail (index fingertip while pointing)
   state.trail = state.trail.filter((p) => now - p.t < 2500);
@@ -386,7 +296,7 @@ function drawHand() {
   for (let i = 1; i < state.trail.length; i++) {
     const a = state.trail[i - 1], b = state.trail[i];
     if (b.t - a.t > 300) continue;
-    ctx.strokeStyle = C["--accent"];
+    ctx.strokeStyle = "#ECEEF3";
     ctx.globalAlpha = 1 - (now - b.t) / 2500;
     ctx.lineWidth = 5 * k;
     ctx.beginPath(); ctx.moveTo(ox + a.x * bw, oy + a.y * bh); ctx.lineTo(ox + b.x * bw, oy + b.y * bh); ctx.stroke();
@@ -394,28 +304,27 @@ function drawHand() {
   ctx.globalAlpha = 1;
   if (!h) { requestAnimationFrame(drawHand); return; }
 
-  const up = new Set(fingersUp(h));
+  // straight fingers in the accent colour and thick, bent ones thin and gray: the count is visible from afar
   const P = h.lm.map((p) => [ox + p[0] * bw, oy + p[1] * bh]);
-  ctx.strokeStyle = C["--bone"]; ctx.lineWidth = 3 * k; ctx.lineJoin = "round";
-  for (const [a, b] of BONES) { ctx.beginPath(); ctx.moveTo(...P[a]); ctx.lineTo(...P[b]); ctx.stroke(); }
-  for (let i = 0; i < 21; i++) {
-    const tip = [4, 8, 12, 16, 20].indexOf(i);
-    const finger = tip >= 0 ? Object.keys(FINGERS)[tip] : null;
-    const rad = (finger ? 8 : 4) * k;
-    ctx.fillStyle = "#14171D";  // surface ring keeps joints readable where bones cross
-    ctx.beginPath(); ctx.arc(P[i][0], P[i][1], rad + 2 * k, 0, 2 * Math.PI); ctx.fill();
-    ctx.fillStyle = finger ? (up.has(finger) ? C["--ok"] : C["--bad"]) : C["--ink-2"];
-    ctx.beginPath(); ctx.arc(P[i][0], P[i][1], rad, 0, 2 * Math.PI); ctx.fill();
-  }
-  ctx.fillStyle = C["--muted"]; ctx.font = "500 " + Math.round(.74 * rem()) + "px Inter, system-ui, sans-serif";
-  ctx.fillText((h.hand || "") + " · klatka " + h.frame, ox + .8 * rem(), oy + bh - .8 * rem());
+  const line = (a, b) => { ctx.beginPath(); ctx.moveTo(...P[a]); ctx.lineTo(...P[b]); ctx.stroke(); };
+  const dot = (i, rad) => { ctx.beginPath(); ctx.arc(P[i][0], P[i][1], rad, 0, 2 * Math.PI); ctx.fill(); };
+  ctx.lineJoin = "round"; ctx.strokeStyle = ctx.fillStyle = C["--bone"]; ctx.lineWidth = 4 * k;
+  PALM.forEach(([a, b]) => line(a, b)); dot(0, 5 * k);
+  const up = new Set(fingersUp(h));
+  Object.entries(FINGERS).sort(([f]) => (up.has(f) ? 1 : -1)).forEach(([finger, j]) => {
+    const straight = up.has(finger);
+    ctx.strokeStyle = ctx.fillStyle = straight ? C["--accent"] : C["--bone"]; ctx.lineWidth = (straight ? 9 : 4) * k;
+    for (let i = 1; i < 4; i++) line(j[i - 1], j[i]);
+    dot(j[3], (straight ? 11 : 6) * k);
+  });
+  ctx.fillStyle = C["--muted"]; ctx.font = "500 " + Math.round(.85 * rem()) + "px Inter, system-ui, sans-serif";
+  ctx.fillText("klatka " + h.frame, ox + .9 * rem(), oy + bh - .9 * rem());
   requestAnimationFrame(drawHand);
 }
 
-function onHand(msg, bytes) {
+function onHand(msg) {
   const now = performance.now();
-  state.stream.push({ t: now, n: bytes });
-  state.stream = state.stream.filter((s) => now - s.t < 2000);
+  state.frameAt = now; state.replay = String(msg.run).startsWith("replay");
   if (!msg.lm) {
     state.hand = null; $("gesture").textContent = "—"; $("count").textContent = "—";
     $("pinch").style.width = "0"; $("pinch-val").textContent = "—";
@@ -424,7 +333,7 @@ function onHand(msg, bytes) {
   }
   state.hand = msg; state.handAt = now;
   if (msg.w && msg.h) { state.frameW = msg.w; state.frameH = msg.h; }
-  $("gesture").textContent = msg.gesture && msg.gesture !== "None" ? msg.gesture : "—";
+  $("gesture").textContent = msg.gesture && msg.gesture !== "None" ? ((PICS[msg.gesture] || "") + " " + msg.gesture).trim() : "—";
   const up = fingersUp(msg);
   $("count").textContent = up.length;
   const pinch = dist(msg, 4, 8) / (dist(msg, 0, 9) || 1);
@@ -436,6 +345,23 @@ function onHand(msg, bytes) {
   }
   liveMatch(msg, up.length);
 }
+
+// --- camera state: "no camera" and "camera sees no hand" are different problems in the room ----
+function renderCamera() {
+  const now = performance.now();
+  // without a hand the detector still sends one message per second, so 2 s of silence means trouble
+  const frames = now - state.frameAt < 2000 && state.frameAt > 0, pill = $("cam");
+  pill.className = "pill dot" + (state.replay && frames ? " accent" : frames ? " ok" : state.camera === undefined ? "" : " bad");
+  pill.textContent = frames ? (state.replay ? "z nagrania" : state.camera && state.fps ? "kamera " + Math.round(state.fps) + " fps" : "kamera")
+    : state.camera ? "brak klatek" : state.camera === null ? "brak kamery" : "kamera: czekam";
+  const text = frames && state.replay ? ["Koniec nagrania", ""]
+    : frames ? ["Kamera działa, ale nie widzi dłoni", "Pokaż całą dłoń, bliżej kamery i ze światłem z przodu."]
+    : state.status.detector === "offline" ? ["Detektor nie działa", "Dłoń można odtworzyć z nagrania: Narzędzia."]
+    : state.camera === null ? ["Brak kamery", "Podłącz ją do Raspberry Pi, wykryje się sama. Dłoń z nagrania: Narzędzia."]
+    : ["Czekam na kamerę…", ""];
+  $("nohand-title").textContent = text[0]; $("nohand-hint").textContent = text[1];
+}
+setInterval(renderCamera, 500);
 
 // --- live match: which group's gesture is in front of the camera right now -----------
 // Same rules as the lab server (MediaPipe gesture with enough score, finger count from the
@@ -471,6 +397,7 @@ function renderLive() {
 setInterval(renderLive, 150);
 
 // --- groups -------------------------------------------------------------------
+function median(xs) { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 function plural(n) { return n === 1 ? "1 palec" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? n + " palce" : n + " palców"; }
 // dark text on light group colours (orange), white on the others
 function onColor(hex) {
@@ -478,7 +405,14 @@ function onColor(hex) {
   const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16) / 255).map((v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
   return .2126 * r + .7152 * g + .0722 * b > .36 ? "#111318" : "#fff";
 }
-const RING = 2 * Math.PI * 18;
+const LINK = '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+// what a task is about, in words: the same text on the tile and in the claims list
+function taskText(g, task, claim) {
+  if (task === "hello") return "połączenie";
+  if (task === "builtin") return (claim && claim.gesture) || (g ? g.builtin : "gest");
+  if (task === "fingers") { const n = claim ? claim.count : g && g.fingers; return Number.isInteger(n) ? plural(n) : "palce"; }
+  return String(task);
+}
 
 function renderGroups() {
   const groups = groupsList();
@@ -489,12 +423,11 @@ function renderGroups() {
       const el = document.createElement("article");
       el.className = "card group"; el.id = "group-" + g.id;
       el.style.setProperty("--c", safeColor(g.color)); el.style.setProperty("--on-c", onColor(safeColor(g.color)));
-      el.innerHTML = '<div class="g-head"><span class="avatar"></span><div class="g-name"><span class="name"></span><span class="gid"></span></div><span class="pill dot st"></span></div>' +
-        '<div class="g-prog"><div class="ring"><svg viewBox="0 0 44 44"><circle class="track" cx="22" cy="22" r="18" fill="none" stroke-width="5"/>' +
-        '<circle class="arc" cx="22" cy="22" r="18" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + RING + '" stroke-dashoffset="' + RING + '"/></svg>' +
-        '<div><b class="rv">0/3</b><small>zadania</small></div></div><ul class="tasks"></ul></div>' +
-        '<div class="g-score"><span class="points">0</span><span class="unit">pkt</span><div class="counts"></div></div>' +
-        '<div class="show"><span class="emoji"></span><span class="text"></span></div><div class="last"></div>';
+      el.innerHTML = '<div class="g-head"><i></i><span class="name"></span><span class="pill st">niepołączona</span>' +
+        '<div class="g-score"><span class="points">0</span><span class="unit">pkt</span></div></div>' +
+        '<ul class="tasks">' + TASKS.map((t) => '<li class="task" data-t="' + t + '"><span class="pic"></span><b></b><span class="tick"></span></li>').join("") + "</ul>" +
+        '<div class="show"><span class="emoji"></span><span class="text"></span></div><div class="last"><span class="pill"></span><span class="txt"></span></div>';
+      el.querySelector('[data-t="hello"] .pic').innerHTML = LINK;
       box.appendChild(el);
     });
     renderLeds();
@@ -502,40 +435,34 @@ function renderGroups() {
   groups.forEach((g) => {
     const el = $("group-" + g.id); if (!el) return;
     const score = state.scores[g.id] || { points: 0, done: {} };
-    const online = state.status[g.id] === "online";
-    el.querySelector(".avatar").textContent = String(g.id).toUpperCase().slice(0, 3);
     el.querySelector(".name").textContent = g.name;
-    el.querySelector(".gid").textContent = g.id;
-    el.classList.toggle("offline", !online);
-    const st = el.querySelector(".st");
-    st.className = "pill dot st" + (online ? " ok" : ""); st.textContent = online ? "online" : "offline";
+    el.classList.toggle("offline", state.status[g.id] !== "online");
     el.querySelector(".points").textContent = score.points;
-    el.querySelector(".counts").innerHTML = "poprawne <b></b> · błędne <b></b>";
-    const cb = el.querySelectorAll(".counts b"); cb[0].textContent = score.ok || 0; cb[1].textContent = score.wrong || 0;
-    const done = ["hello", "builtin", "fingers"].filter((t) => score.done && score.done[t]).length;
-    el.querySelector(".rv").textContent = done + "/3";
-    el.querySelector(".arc").setAttribute("stroke-dashoffset", String(RING * (1 - done / 3)));
-    const d = (t, n) => '<li class="task' + (score.done && score.done[t] ? " done" : "") + '" data-t="' + t + '"><i></i><em>' + n + "</em><b></b></li>";
-    el.querySelector(".tasks").innerHTML = d("hello", 1) + d("builtin", 2) + d("fingers", 3);
-    const bs = el.querySelectorAll(".tasks b"); bs[0].textContent = "połączenie"; bs[1].textContent = g.builtin; bs[2].textContent = plural(g.fingers);
-    const show = state.shows[g.id];
+    el.querySelector(".g-score").title = "poprawne zgłoszenia: " + (score.ok || 0) + ", błędne: " + (score.wrong || 0);
+    TASKS.forEach((t) => {
+      const li = el.querySelector('[data-t="' + t + '"]');
+      li.classList.toggle("done", !!(score.done && score.done[t]));
+      li.querySelector("b").textContent = t === "fingers" ? plural(g.fingers).split(" ")[1] : taskText(g, t);  // the number is the picture
+      if (t === "builtin") li.querySelector(".pic").textContent = PICS[g.builtin] || "✋";
+      if (t === "fingers") li.querySelector(".pic").textContent = g.fingers;
+    });
+    const show = state.shows[g.id], showEl = el.querySelector(".show");
     el.querySelector(".emoji").textContent = show ? show.emoji || "" : "";
-    el.querySelector(".text").textContent = show ? show.text || "" : "czekam na pierwszy poprawny gest grupy…";
-    const showEl = el.querySelector(".show");
+    el.querySelector(".text").textContent = show ? show.text || "" : "tu pojawi się tekst grupy";
     showEl.classList.toggle("empty", !show);
     showEl.style.setProperty("--show", show && show.color && CSS.supports("color", show.color) ? show.color : "");
-    const last = state.last[g.id], lastEl = el.querySelector(".last");
+    const last = state.last[g.id], lastEl = el.querySelector(".last"), pill = lastEl.querySelector(".pill");
     lastEl.className = "last" + (last ? (last.ok ? " ok" : " bad") : "");
-    lastEl.innerHTML = last ? '<span class="pill ' + (last.ok ? "ok" : "bad") + '">' + (last.ok ? "OK" : "Błąd") + '</span><span class="txt"></span>' : '<span class="txt"></span>';
-    lastEl.querySelector(".txt").textContent = last ? last.task + ": " + last.reason +
-      (last.latency_ms != null ? " · " + Math.round(last.latency_ms) + " ms od klatki" : "") : "brak odpowiedzi serwera";
+    pill.style.display = last ? "" : "none";
+    if (last) { pill.className = "pill " + (last.ok ? "ok" : "bad"); pill.textContent = last.ok ? "OK" : "Błąd"; }
+    lastEl.querySelector(".txt").textContent = !last ? "czekam na zgłoszenie" : last.ok ? taskText(g, last.task) : last.reason;
+    lastEl.title = last ? last.reason : "";
     applyLive(el, g);
   });
-  renderLegend();
 }
 
 // all three tasks done: a bigger burst from that tile (scores are retained, so not on page load)
-const doneCount = (sc) => ["hello", "builtin", "fingers"].filter((t) => sc && sc.done && sc.done[t]).length;
+const doneCount = (sc) => TASKS.filter((t) => sc && sc.done && sc.done[t]).length;
 let scoresSeen = false;
 function onScores(scores) {
   if (scoresSeen) {
@@ -556,25 +483,42 @@ function onResult(group, msg) {
   state.last[group] = msg;
   if (msg.ok && msg.show && (msg.show.text || msg.show.emoji)) { state.shows[group] = msg.show; flash(group); }
   if (msg.ok && msg.points) groupBurst(group, 70);
-  if (msg.latency_ms != null) { state.latencies.push(msg.latency_ms); if (state.latencies.length > 40) state.latencies.shift(); }
+  if (msg.latency_ms != null) {
+    state.latencies.push(msg.latency_ms); state.latencies = state.latencies.slice(-20);
+    $("lat").textContent = Math.round(median(state.latencies)) + " ms";
+  }
   renderGroups();
-  feed(msg.ok ? "ok" : "bad", group, msg.task + ": " + msg.reason + (msg.points ? " (+" + msg.points + ")" : ""));
+  answerRow(group, msg);
 }
 
-function feed(kind, group, text) {
-  const f = $("feed");
+// --- claims list: a row per claim, matched with the server's answer by the claim id --------
+const FEED_ROWS = 20;
+function addRow(group, msg, what) {
+  const f = $("feed"), g = groupsList().find((x) => x.id === group);
   if (f.querySelector(".empty-note")) f.textContent = "";
-  const line = document.createElement("div");
-  line.className = "row new " + kind;
-  const g = groupsList().find((x) => x.id === group);
-  if (g) line.style.setProperty("--c", safeColor(g.color));
-  const pill = { ok: ["ok", "OK"], bad: ["bad", "Błąd"], claim: ["", "Zgłasza"] }[kind];
-  line.innerHTML = '<span class="t"></span><span class="g"><i></i><span></span></span><span><span class="pill ' + pill[0] + '">' + pill[1] + '</span></span><span class="x"></span>';
-  line.querySelector(".t").textContent = time();
-  line.querySelector(".g span").textContent = group;
-  line.querySelector(".x").textContent = text;
-  f.prepend(line);
-  while (f.childNodes.length > 40) f.removeChild(f.lastChild);
+  const row = document.createElement("div"); row.className = "row new";
+  if (g) row.style.setProperty("--c", safeColor(g.color));
+  row.innerHTML = '<span class="t"></span><span class="g"><i></i><span></span></span><span class="what"></span><span class="st"><span class="pill">czeka</span></span><span class="x"></span><span class="ms"></span>';
+  row.querySelector(".t").textContent = time();
+  row.querySelector(".g span").textContent = g ? g.name : group;
+  row.querySelector(".what").textContent = what;
+  f.prepend(row);
+  if (msg.id) state.rows.set(group + "/" + msg.id, row);
+  while (f.childNodes.length > FEED_ROWS) f.removeChild(f.lastChild);
+  state.rows.forEach((r, key) => { if (!r.isConnected) state.rows.delete(key); });
+  return row;
+}
+function claimRow(group, msg) {
+  if (state.rows.has(group + "/" + msg.id)) return;  // the same claim sent again
+  addRow(group, msg, taskText(groupsList().find((x) => x.id === group), msg.task, msg));
+}
+function answerRow(group, msg) {
+  const row = state.rows.get(group + "/" + msg.id) || addRow(group, msg, taskText(groupsList().find((x) => x.id === group), msg.task));
+  const pill = row.querySelector(".pill");
+  pill.className = "pill " + (msg.ok ? "ok" : "bad"); pill.textContent = msg.ok ? "OK" : "Błąd";
+  const why = String(msg.reason || "").replace(/^OK\s*/, "").replace(/^\((.*)\)$/, "$1");
+  const x = row.querySelector(".x"); x.textContent = x.title = msg.points ? "+" + msg.points + " pkt" : why;
+  row.querySelector(".ms").textContent = msg.latency_ms != null ? Math.round(msg.latency_ms) + " ms" : "";
 }
 
 // --- LEDs (mirror of gestmq/led/cmd) ------------------------------------------
@@ -589,7 +533,7 @@ function renderLeds() {
       el.className = "led"; el.style.color = safeColor(g.color); el.dataset.id = g.id;
       return el;
     });
-    item.append(...dots, g.id); box.appendChild(item); return dots;
+    item.append(...dots); box.appendChild(item); return dots;
   });
 }
 function ledCommand(msg) {
@@ -666,166 +610,16 @@ function renderInfo() {
     b.onclick = () => client.publish("gestmq/lab/control", JSON.stringify({ v: 1, ts: Date.now(), src: "dashboard", action: "replay", sample: name }), { qos: 1 });
     box.appendChild(b);
   });
-  $("k-groups").textContent = "/" + groupsList().length;
 }
 function renderModes() {
   const box = $("modes"); box.textContent = "";
-  MODES.forEach(([id, label]) => {
-    const b = document.createElement("button"); b.textContent = label;
+  MODES.forEach(([id, label, hint]) => {
+    const b = document.createElement("button"); b.textContent = label; b.title = hint;
     if (state.mode === id) b.className = "active";
     b.onclick = () => client.publish("gestmq/mapper/control", JSON.stringify({ v: 1, ts: Date.now(), src: "dashboard", mode: id }), { qos: 1 });
     box.appendChild(b);
   });
 }
-
-// --- KPIs, sparklines, charts (in memory only) ------------------------------------------
-function push(arr, v, max = 60) { arr.push(v); while (arr.length > max) arr.shift(); }
-function median(xs) { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
-function niceStep(max, ticks) {
-  const raw = Math.max(max, 1) / ticks, mag = 10 ** Math.floor(Math.log10(raw)), n = raw / mag;
-  return Math.max(1, (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 && mag >= 10 ? 2.5 : n <= 5 ? 5 : 10) * mag);
-}
-
-function spark(id, values, { min0 = true } = {}) {
-  const svg = $(id); if (!svg) return;
-  const box = svg.getBoundingClientRect(), W = box.width, H = box.height; if (!W || !H) return;
-  if (values.length < 2) { svg.innerHTML = '<line class="gridline" x1="0" x2="' + W + '" y1="' + (H - 1) + '" y2="' + (H - 1) + '"/>'; return; }
-  let lo = min0 ? 0 : Math.min(...values), hi = Math.max(...values);
-  if (hi - lo < 1e-9) { hi = lo + 1; if (!min0) lo -= 1; }
-  const pad = 4, x = (i) => (i / (values.length - 1)) * (W - pad) , y = (v) => pad + (1 - (v - lo) / (hi - lo)) * (H - 2 * pad);
-  const pts = values.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1));
-  const last = pts[pts.length - 1].split(",");
-  svg.innerHTML = '<defs><linearGradient id="g-' + id + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3B82F6" stop-opacity=".28"/>' +
-    '<stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></linearGradient></defs>' +
-    '<path d="M0,' + H + " L" + pts.join(" L") + " L" + x(values.length - 1).toFixed(1) + "," + H + ' Z" fill="url(#g-' + id + ')"/>' +
-    '<polyline points="' + pts.join(" ") + '" fill="none" stroke="#3B82F6" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>' +
-    '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="3.2" fill="#8DB5FF" stroke="#171A21" stroke-width="2"/>';
-}
-
-function renderKpis() {
-  const now = performance.now();
-  state.stream = state.stream.filter((s) => now - s.t < 2000);
-  state.msgs = state.msgs.filter((t) => now - t < 2000);
-  const fps = state.stream.length / 2, kb = state.stream.reduce((a, b) => a + b.n, 0) / 2 / 1024, mps = state.msgs.length / 2;
-  push(state.fps, fps); push(state.kb, kb); push(state.mps, mps);
-  $("k-fps").textContent = Math.round(fps);
-  $("k-kb").textContent = kb.toFixed(1);
-  $("n-kb").textContent = state.stream.length ? "śr. " + (state.stream.reduce((a, b) => a + b.n, 0) / state.stream.length / 1024).toFixed(2) + " KB na klatkę" : "ostatnia minuta";
-  $("k-msg").textContent = Math.round(mps);
-  const lat = median(state.latencies.slice(-20));
-  $("k-lat").textContent = lat == null ? "—" : Math.round(lat);
-  spark("s-fps", state.fps); spark("s-kb", state.kb); spark("s-msg", state.mps);
-  spark("s-lat", state.latencies.slice(-30), { min0: false });
-
-  const groups = groupsList();
-  const online = groups.filter((g) => state.status[g.id] === "online").length;
-  $("k-online").textContent = groups.length ? online : "—";
-  $("n-online").textContent = groups.length ? (online === groups.length ? "wszystkie połączone" : (groups.length - online) + " bez połączenia") : "czekam na serwer laba";
-  const dots = $("gdots");
-  if (dots.childElementCount !== groups.length) {
-    dots.textContent = "";
-    groups.forEach((g) => { const i = document.createElement("i"); i.style.setProperty("--c", safeColor(g.color)); i.title = g.name; dots.appendChild(i); });
-  }
-  groups.forEach((g, n) => dots.children[n] && dots.children[n].classList.toggle("off", state.status[g.id] !== "online"));
-
-  const ok = groups.reduce((a, g) => a + ((state.scores[g.id] || {}).ok || 0), 0);
-  const wrong = groups.reduce((a, g) => a + ((state.scores[g.id] || {}).wrong || 0), 0);
-  const t = Date.now();
-  state.okHist.push({ t, ok }); state.okHist = state.okHist.filter((h) => t - h.t <= 61000);
-  const delta = Math.max(0, ok - state.okHist[0].ok);
-  $("k-ok").textContent = groups.length ? ok : "—";
-  $("n-ok").textContent = "błędne: " + (groups.length ? wrong : "—");
-  const rate = $("k-okrate"); rate.textContent = "+" + delta + " / min"; rate.className = "pill" + (delta ? " ok" : "");
-}
-
-// points over time: a snapshot every 2 s, thinned when the session gets long
-function snapshot() {
-  const groups = groupsList(); if (!groups.length) return;
-  const p = {}; groups.forEach((g) => { p[g.id] = (state.scores[g.id] || {}).points || 0; });
-  state.history.push({ t: Date.now(), p });
-  if (state.history.length > 1600) state.history = state.history.filter((_, i) => i % 2 === 0 || i > 800);
-}
-
-function renderLegend() {
-  const box = $("line-legend"), groups = groupsList();
-  if (box.childElementCount !== groups.length) {
-    box.textContent = "";
-    groups.forEach((g) => { const s = document.createElement("span"); const i = document.createElement("i");
-      i.style.setProperty("--c", safeColor(g.color)); s.append(i, g.name); box.appendChild(s); });
-  }
-}
-
-const charts = { line: null };
-function timeTicks(t0, t1) {
-  const span = t1 - t0, steps = [15e3, 30e3, 60e3, 120e3, 300e3, 600e3, 900e3, 1800e3, 3600e3];
-  const step = steps.find((s) => span / s <= 5) || 3600e3;
-  const out = []; for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) out.push(t);
-  return { out, secs: step < 60e3 };
-}
-
-function renderLine() {
-  const box = $("line"), W = box.clientWidth, H = box.clientHeight, groups = groupsList();
-  if (!W || !H) return;
-  const R = rem(), hist = state.history, now = Date.now();
-  const padL = 2.1 * R, padR = .7 * R, padT = .5 * R, padB = 1.6 * R;
-  const t0 = hist.length ? hist[0].t : now - 60e3, t1 = Math.max(now, t0 + 60e3);
-  let max = 0; hist.forEach((h) => groups.forEach((g) => { max = Math.max(max, h.p[g.id] || 0); }));
-  const step = niceStep(max, 4), top = Math.max(step * Math.ceil(max / step), step * 2);
-  const x = (t) => padL + (t - t0) / (t1 - t0) * (W - padL - padR);
-  const y = (v) => padT + (1 - v / top) * (H - padT - padB);
-  let s = "";
-  for (let v = 0; v <= top + 1e-9; v += step) {
-    const yy = Math.round(y(v)) + .5;
-    s += '<line class="gridline" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yy + '" y2="' + yy + '"/>' +
-         '<text class="ax" x="' + (padL - .55 * R) + '" y="' + yy + '" text-anchor="end" dominant-baseline="middle">' + v + "</text>";
-  }
-  const tt = timeTicks(t0, t1);
-  tt.out.forEach((t) => {
-    const lab = new Date(t).toLocaleTimeString("pl-PL", tt.secs ? { hour: "2-digit", minute: "2-digit", second: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
-    s += '<text class="ax" x="' + x(t) + '" y="' + (H - .25 * R) + '" text-anchor="middle">' + lab + "</text>";
-  });
-  if (hist.length) {
-    groups.forEach((g) => {
-      const col = safeColor(g.color);
-      const pts = hist.map((h) => x(h.t).toFixed(1) + "," + y(h.p[g.id] || 0).toFixed(1));
-      const lastV = hist[hist.length - 1].p[g.id] || 0;
-      pts.push(x(now).toFixed(1) + "," + y(lastV).toFixed(1));
-      s += '<polyline class="ln" stroke="' + col + '" points="' + pts.join(" ") + '"/>' +
-           '<circle cx="' + x(now).toFixed(1) + '" cy="' + y(lastV).toFixed(1) + '" r="4.5" fill="' + col + '" stroke="#171A21" stroke-width="2.5"/>';
-    });
-  }
-  box.querySelector("svg") && box.querySelector("svg").remove();
-  box.insertAdjacentHTML("afterbegin", '<svg width="' + W + '" height="' + H + '">' + s + "</svg>");
-  charts.line = { x, t0, t1, padL, padR, padT, padB, W, H };
-}
-
-// hover layer: crosshair + values on the line chart
-const tip = $("tip");
-function showTip(e, html) {
-  tip.innerHTML = html; tip.classList.add("visible");
-  const w = tip.offsetWidth, h = tip.offsetHeight;
-  tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + "px";
-  tip.style.top = Math.max(8, e.clientY - h - 12) + "px";
-}
-function hideTip() { tip.classList.remove("visible"); }
-$("line").addEventListener("mousemove", (e) => {
-  const c = charts.line, hist = state.history; if (!c || !hist.length) return;
-  const r = $("line").getBoundingClientRect(), mx = e.clientX - r.left;
-  if (mx < c.padL || mx > c.W - c.padR) { hideTip(); $("line").querySelector(".xhair").style.display = "none"; return; }
-  const t = c.t0 + (mx - c.padL) / (c.W - c.padL - c.padR) * (c.t1 - c.t0);
-  let best = hist[0]; for (const h of hist) if (Math.abs(h.t - t) < Math.abs(best.t - t)) best = h;
-  const xh = $("line").querySelector(".xhair");
-  xh.style.display = "block"; xh.style.left = c.x(best.t) + "px"; xh.style.top = c.padT + "px"; xh.style.height = (c.H - c.padT - c.padB) + "px";
-  const rows = groupsList().map((g) => [g, best.p[g.id] || 0]).sort((a, b) => b[1] - a[1])
-    .map(([g, v]) => '<div class="r" style="--c:' + safeColor(g.color) + '"><i></i>' + esc(g.name) + "<b>" + v + " pkt</b></div>").join("");
-  showTip(e, '<div class="t">' + new Date(best.t).toLocaleTimeString("pl-PL") + "</div>" + rows);
-});
-$("line").addEventListener("mouseleave", () => { hideTip(); $("line").querySelector(".xhair").style.display = "none"; });
-
-function renderCharts() { renderLine(); }
-setInterval(() => { renderKpis(); renderCharts(); }, 1000);
-setInterval(snapshot, 2000);
-new ResizeObserver(() => renderCharts()).observe($("line"));
 
 // --- tools menu ------------------------------------------------------------------------
 $("tools-btn").onclick = (e) => {
@@ -846,7 +640,7 @@ const client = mqtt.connect(brokerUrl, { protocolVersion: 5, clientId: "gestmq-l
 client.on("connect", () => {
   setConn(true, "połączony");
   client.subscribe([
-    { topic: "gestmq/detector/hand", qos: 0 }, { topic: "gestmq/detector/gesture", qos: 1 },
+    { topic: "gestmq/detector/hand", qos: 0 }, { topic: "gestmq/detector/gesture", qos: 1 }, { topic: "gestmq/detector/telemetry", qos: 0 },
     { topic: "gestmq/lab/info", qos: 1 }, { topic: "gestmq/lab/scores", qos: 1 },
     { topic: "gestmq/+/result", qos: 1 }, { topic: "gestmq/+/claim", qos: 1 }, { topic: "gestmq/+/status", qos: 1 },
     { topic: "gestmq/mapper/mode", qos: 1 }, { topic: "gestmq/led/cmd", qos: 1 },
@@ -855,19 +649,19 @@ client.on("connect", () => {
 client.on("close", () => { setConn(false, "ponawiam…"); });
 
 client.on("message", (topic, payload) => {
-  state.msgs.push(performance.now());
   const text = payload.toString();
   const [, who, kind] = topic.split("/");
   if (kind === "status") { state.status[who] = text; renderGroups(); return; }
   let msg; try { msg = JSON.parse(text); } catch (e) { return; }
-  if (topic === "gestmq/detector/hand") onHand(msg, payload.length);
+  if (topic === "gestmq/detector/hand") onHand(msg);
   else if (topic === "gestmq/detector/gesture") { if (msg.gesture === "Victory") victory(); }
+  else if (topic === "gestmq/detector/telemetry") { state.camera = msg.camera || null; state.fps = msg.fps; renderCamera(); }
   else if (topic === "gestmq/lab/info") { state.info = msg; renderInfo(); renderGroups(); renderLeds(); }
   else if (topic === "gestmq/lab/scores") onScores(msg.scores || {});
   else if (topic === "gestmq/mapper/mode") { state.mode = msg.mode; renderModes(); }
   else if (topic === "gestmq/led/cmd") ledCommand(msg);
   else if (kind === "result") onResult(who, msg);
-  else if (kind === "claim") feed("claim", who, "zgłasza " + msg.task + (msg.frame ? " (klatka " + msg.frame + ")" : ""));
+  else if (kind === "claim") claimRow(who, msg);
 });
 
 $("reset").onclick = () => {

@@ -22,6 +22,21 @@
   .wide { grid-column: 1 / -1; }
   @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } .span2 { grid-column: auto; } .app { grid-template-columns: 1fr; } .rail { display: none; } }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label label" "value spark" "note note";
+         column-gap: .6rem; padding: .85rem 1.1rem .8rem; }
+  .kpi .label { grid-area: label; margin-bottom: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi .value { grid-area: value; display: flex; align-items: baseline; gap: .3rem; white-space: nowrap; }
+  .kpi .value b { font: 650 2.05rem/1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .kpi .value span { font: 500 .85rem/1 var(--font); color: var(--muted); }
+  .kpi .note { grid-area: note; margin-top: .5rem; font: 400 .74rem/1.1 var(--font); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi .spark { grid-area: spark; align-self: end; width: 6.2rem; height: 2.1rem; display: block; overflow: visible; }
+  .plot { position: relative; flex: 1 1 0; min-height: 0; }
+  .plot svg { position: absolute; inset: 0; display: block; overflow: visible; }
+  .plot .xhair { position: absolute; top: 0; width: 1px; background: rgba(255, 255, 255, .18); pointer-events: none; display: none; }
+  .ln { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+  .plot { height: 15rem; }
   .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
   .stats { display: grid; grid-template-columns: auto 1fr; margin: 0; }
   .stats dt, .stats dd { margin: 0; padding: .55rem 0; border-top: 1px solid var(--line); }
@@ -73,6 +88,17 @@
       <span class="broker"><span class="label">Broker</span><span id="broker">…</span><span id="conn-pill" class="pill dot bad">rozłączony</span></span>
     </header>
 
+    <section class="kpis">
+      <article class="card kpi"><span class="label">Klatki dłoni</span>
+        <div class="value"><b id="k-fps">—</b><span>/s</span></div><span class="note">ostatnia minuta</span><svg class="spark" id="s-fps"></svg></article>
+      <article class="card kpi"><span class="label">Strumień dłoni</span>
+        <div class="value"><b id="k-kb">—</b><span>KB/s</span></div><span class="note" id="n-kb">ostatnia minuta</span><svg class="spark" id="s-kb"></svg></article>
+      <article class="card kpi"><span class="label">Opóźnienie zgłoszeń</span>
+        <div class="value"><b id="k-lat">—</b><span>ms</span></div><span class="note">mediana z 20 ostatnich</span><svg class="spark" id="s-lat"></svg></article>
+      <article class="card kpi"><span class="label">Wiadomości MQTT</span>
+        <div class="value"><b id="k-msg">—</b><span>/s</span></div><span class="note">odebrane przez tę stronę</span><svg class="spark" id="s-msg"></svg></article>
+    </section>
+
     <div class="grid">
       <section class="card">
         <div class="card-head"><div><h2 class="card-title">Usługi</h2><p class="card-sub">status retained + Last Will</p></div></div>
@@ -93,13 +119,10 @@
         <div class="chips" id="sim"></div>
         <p class="hint">Publikuje to samo zdarzenie co kamera, na <code>gestmq/detector/gesture</code>.</p>
       </section>
-      <section class="card wide">
-        <div class="card-head"><div><h2 class="card-title">Komendy i potwierdzenia</h2><p class="card-sub">gestmq/mapper/telemetry: komenda do urządzenia i jej ack</p></div></div>
-        <div class="scroll"><table>
-          <thead><tr><th>Czas</th><th>Urządzenie</th><th>Akcja</th><th>OK</th>
-            <th>Komenda → ack [ms]</th><th>Klatka → ack [ms]</th><th>Id</th></tr></thead>
-          <tbody id="acks"><tr class="empty"><td colspan="7">Jeszcze nic. Pokaż gest kamerze albo użyj symulacji.</td></tr></tbody>
-        </table></div>
+      <section class="card span2">
+        <div class="card-head"><div><h2 class="card-title">Punkty w czasie</h2><p class="card-sub">od otwarcia tej strony</p></div>
+          <span class="spacer"></span><div class="legend" id="line-legend"></div></div>
+        <div class="plot" id="line"><div class="xhair"></div></div>
       </section>
       <section class="card">
         <div class="card-head"><div><h2 class="card-title">Gesty</h2><p class="card-sub">gestmq/detector/gesture</p></div></div>
@@ -108,13 +131,22 @@
           <tbody id="gestures"><tr class="empty"><td colspan="4">Brak gestów.</td></tr></tbody>
         </table></div>
       </section>
-      <section class="card span2">
+      <section class="card wide">
+        <div class="card-head"><div><h2 class="card-title">Komendy i potwierdzenia</h2><p class="card-sub">gestmq/mapper/telemetry: komenda do urządzenia i jej ack</p></div></div>
+        <div class="scroll"><table>
+          <thead><tr><th>Czas</th><th>Urządzenie</th><th>Akcja</th><th>OK</th>
+            <th>Komenda → ack [ms]</th><th>Klatka → ack [ms]</th><th>Id</th></tr></thead>
+          <tbody id="acks"><tr class="empty"><td colspan="7">Jeszcze nic. Pokaż gest kamerze albo użyj symulacji.</td></tr></tbody>
+        </table></div>
+      </section>
+      <section class="card wide">
         <div class="card-head"><div><h2 class="card-title">Ruch MQTT</h2><p class="card-sub">gestmq/# bez strumienia dłoni (ten jest w widoku laba)</p></div></div>
         <div id="log"></div>
       </section>
     </div>
   </div>
 </div>
+<div id="tip" class="tip"></div>
 <script src="mqtt.min.js"></script>
 <script>
 "use strict";
@@ -128,6 +160,12 @@ let seq = 0;
 const $ = (id) => document.getElementById(id);
 const time = () => new Date().toLocaleTimeString("pl-PL");
 const services = {};
+const state = { info: null, scores: {}, stream: [], msgs: [], latencies: [], history: [], fps: [], kb: [], mps: [] };
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// anyone on the broker can publish lab/info: only well-formed colours go into SVG markup
+const safeColor = (c) => typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c) ? c : "#8B92A2";
+const groupsList = () => (state.info && Array.isArray(state.info.groups) ? state.info.groups : []);
 
 function cell(text) {
   const td = document.createElement("td");
@@ -168,6 +206,135 @@ function logMessage(topic, text, packet) {
   while (log.childNodes.length > 60) log.removeChild(log.lastChild);
 }
 
+// --- KPIs, sparklines, charts (in memory only) ------------------------------------------
+function push(arr, v, max = 60) { arr.push(v); while (arr.length > max) arr.shift(); }
+function median(xs) { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+function niceStep(max, ticks) {
+  const raw = Math.max(max, 1) / ticks, mag = 10 ** Math.floor(Math.log10(raw)), n = raw / mag;
+  return Math.max(1, (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 && mag >= 10 ? 2.5 : n <= 5 ? 5 : 10) * mag);
+}
+
+function spark(id, values, { min0 = true } = {}) {
+  const svg = $(id); if (!svg) return;
+  const box = svg.getBoundingClientRect(), W = box.width, H = box.height; if (!W || !H) return;
+  if (values.length < 2) { svg.innerHTML = '<line class="gridline" x1="0" x2="' + W + '" y1="' + (H - 1) + '" y2="' + (H - 1) + '"/>'; return; }
+  let lo = min0 ? 0 : Math.min(...values), hi = Math.max(...values);
+  if (hi - lo < 1e-9) { hi = lo + 1; if (!min0) lo -= 1; }
+  const pad = 4, x = (i) => (i / (values.length - 1)) * (W - pad) , y = (v) => pad + (1 - (v - lo) / (hi - lo)) * (H - 2 * pad);
+  const pts = values.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1));
+  const last = pts[pts.length - 1].split(",");
+  svg.innerHTML = '<defs><linearGradient id="g-' + id + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3B82F6" stop-opacity=".28"/>' +
+    '<stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></linearGradient></defs>' +
+    '<path d="M0,' + H + " L" + pts.join(" L") + " L" + x(values.length - 1).toFixed(1) + "," + H + ' Z" fill="url(#g-' + id + ')"/>' +
+    '<polyline points="' + pts.join(" ") + '" fill="none" stroke="#3B82F6" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="3.2" fill="#8DB5FF" stroke="#171A21" stroke-width="2"/>';
+}
+
+function renderKpis() {
+  const now = performance.now();
+  state.stream = state.stream.filter((s) => now - s.t < 2000);
+  state.msgs = state.msgs.filter((t) => now - t < 2000);
+  const fps = state.stream.length / 2, kb = state.stream.reduce((a, b) => a + b.n, 0) / 2 / 1024, mps = state.msgs.length / 2;
+  push(state.fps, fps); push(state.kb, kb); push(state.mps, mps);
+  $("k-fps").textContent = Math.round(fps);
+  $("k-kb").textContent = kb.toFixed(1);
+  $("n-kb").textContent = state.stream.length ? "śr. " + (state.stream.reduce((a, b) => a + b.n, 0) / state.stream.length / 1024).toFixed(2) + " KB na klatkę" : "ostatnia minuta";
+  $("k-msg").textContent = Math.round(mps);
+  const lat = median(state.latencies.slice(-20));
+  $("k-lat").textContent = lat == null ? "—" : Math.round(lat);
+  spark("s-fps", state.fps); spark("s-kb", state.kb); spark("s-msg", state.mps);
+  spark("s-lat", state.latencies.slice(-30), { min0: false });
+}
+
+// points over time: a snapshot every 2 s, thinned when the session gets long
+function snapshot() {
+  const groups = groupsList(); if (!groups.length) return;
+  const p = {}; groups.forEach((g) => { p[g.id] = (state.scores[g.id] || {}).points || 0; });
+  state.history.push({ t: Date.now(), p });
+  if (state.history.length > 1600) state.history = state.history.filter((_, i) => i % 2 === 0 || i > 800);
+}
+
+function renderLegend() {
+  const box = $("line-legend"), groups = groupsList();
+  if (box.childElementCount !== groups.length) {
+    box.textContent = "";
+    groups.forEach((g) => { const s = document.createElement("span"); const i = document.createElement("i");
+      i.style.setProperty("--c", safeColor(g.color)); s.append(i, g.name); box.appendChild(s); });
+  }
+}
+
+const charts = { line: null };
+function timeTicks(t0, t1) {
+  const span = t1 - t0, steps = [15e3, 30e3, 60e3, 120e3, 300e3, 600e3, 900e3, 1800e3, 3600e3];
+  const step = steps.find((s) => span / s <= 5) || 3600e3;
+  const out = []; for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) out.push(t);
+  return { out, secs: step < 60e3 };
+}
+
+function renderLine() {
+  const box = $("line"), W = box.clientWidth, H = box.clientHeight, groups = groupsList();
+  if (!W || !H) return;
+  const R = rem(), hist = state.history, now = Date.now();
+  const padL = 2.1 * R, padR = .7 * R, padT = .5 * R, padB = 1.6 * R;
+  const t0 = hist.length ? hist[0].t : now - 60e3, t1 = Math.max(now, t0 + 60e3);
+  let max = 0; hist.forEach((h) => groups.forEach((g) => { max = Math.max(max, h.p[g.id] || 0); }));
+  const step = niceStep(max, 4), top = Math.max(step * Math.ceil(max / step), step * 2);
+  const x = (t) => padL + (t - t0) / (t1 - t0) * (W - padL - padR);
+  const y = (v) => padT + (1 - v / top) * (H - padT - padB);
+  let s = "";
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    const yy = Math.round(y(v)) + .5;
+    s += '<line class="gridline" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yy + '" y2="' + yy + '"/>' +
+         '<text class="ax" x="' + (padL - .55 * R) + '" y="' + yy + '" text-anchor="end" dominant-baseline="middle">' + v + "</text>";
+  }
+  const tt = timeTicks(t0, t1);
+  tt.out.forEach((t) => {
+    const lab = new Date(t).toLocaleTimeString("pl-PL", tt.secs ? { hour: "2-digit", minute: "2-digit", second: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
+    s += '<text class="ax" x="' + x(t) + '" y="' + (H - .25 * R) + '" text-anchor="middle">' + lab + "</text>";
+  });
+  if (hist.length) {
+    groups.forEach((g) => {
+      const col = safeColor(g.color);
+      const pts = hist.map((h) => x(h.t).toFixed(1) + "," + y(h.p[g.id] || 0).toFixed(1));
+      const lastV = hist[hist.length - 1].p[g.id] || 0;
+      pts.push(x(now).toFixed(1) + "," + y(lastV).toFixed(1));
+      s += '<polyline class="ln" stroke="' + col + '" points="' + pts.join(" ") + '"/>' +
+           '<circle cx="' + x(now).toFixed(1) + '" cy="' + y(lastV).toFixed(1) + '" r="4.5" fill="' + col + '" stroke="#171A21" stroke-width="2.5"/>';
+    });
+  }
+  box.querySelector("svg") && box.querySelector("svg").remove();
+  box.insertAdjacentHTML("afterbegin", '<svg width="' + W + '" height="' + H + '">' + s + "</svg>");
+  charts.line = { x, t0, t1, padL, padR, padT, padB, W, H };
+}
+
+// hover layer: crosshair + values on the line chart
+const tip = $("tip");
+function showTip(e, html) {
+  tip.innerHTML = html; tip.classList.add("visible");
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + "px";
+  tip.style.top = Math.max(8, e.clientY - h - 12) + "px";
+}
+function hideTip() { tip.classList.remove("visible"); }
+$("line").addEventListener("mousemove", (e) => {
+  const c = charts.line, hist = state.history; if (!c || !hist.length) return;
+  const r = $("line").getBoundingClientRect(), mx = e.clientX - r.left;
+  if (mx < c.padL || mx > c.W - c.padR) { hideTip(); $("line").querySelector(".xhair").style.display = "none"; return; }
+  const t = c.t0 + (mx - c.padL) / (c.W - c.padL - c.padR) * (c.t1 - c.t0);
+  let best = hist[0]; for (const h of hist) if (Math.abs(h.t - t) < Math.abs(best.t - t)) best = h;
+  const xh = $("line").querySelector(".xhair");
+  xh.style.display = "block"; xh.style.left = c.x(best.t) + "px"; xh.style.top = c.padT + "px"; xh.style.height = (c.H - c.padT - c.padB) + "px";
+  const rows = groupsList().map((g) => [g, best.p[g.id] || 0]).sort((a, b) => b[1] - a[1])
+    .map(([g, v]) => '<div class="r" style="--c:' + safeColor(g.color) + '"><i></i>' + esc(g.name) + "<b>" + v + " pkt</b></div>").join("");
+  showTip(e, '<div class="t">' + new Date(best.t).toLocaleTimeString("pl-PL") + "</div>" + rows);
+});
+$("line").addEventListener("mouseleave", () => { hideTip(); $("line").querySelector(".xhair").style.display = "none"; });
+
+function renderCharts() { renderLine(); }
+setInterval(() => { renderKpis(); renderCharts(); }, 1000);
+setInterval(snapshot, 2000);
+new ResizeObserver(() => renderCharts()).observe($("line"));
+
 function setConn(on, text) {
   $("conn").className = "conn" + (on ? " on" : ""); $("conn").querySelector(".txt").textContent = on ? "połączony" : "ponawiam…";
   $("conn").title = brokerUrl;
@@ -191,7 +358,11 @@ client.on("close", () => {
 });
 
 client.on("message", (topic, payload, packet) => {
-  if (topic === "gestmq/detector/hand") return;  // ~15/s, shown on the lab view
+  state.msgs.push(performance.now());
+  if (topic === "gestmq/detector/hand") {  // ~15/s: counted here, drawn on the lab view
+    state.stream.push({ t: performance.now(), n: payload.length });
+    return;
+  }
   const text = payload.toString();
   logMessage(topic, text, packet);
   const parts = topic.split("/");  // gestmq/<client>/<kind>
@@ -210,6 +381,12 @@ client.on("message", (topic, payload, packet) => {
     $("t-fps").textContent = msg.fps != null ? msg.fps : "—";
     $("t-infer").textContent = msg.infer_ms != null ? msg.infer_ms + " ms" : "—";
     $("t-temp").textContent = msg.cpu_temp_c != null ? msg.cpu_temp_c + " °C" : "—";
+  } else if (topic === "gestmq/lab/info") {
+    state.info = msg; renderLegend();
+  } else if (topic === "gestmq/lab/scores") {
+    state.scores = msg.scores || {};
+  } else if (kind === "result") {
+    if (msg.latency_ms != null) state.latencies = [...state.latencies, msg.latency_ms].slice(-40);
   } else if (topic === "gestmq/mapper/mode") {
     $("mode").textContent = msg.mode;
   } else if (topic === "gestmq/detector/gesture") {

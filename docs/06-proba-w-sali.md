@@ -55,8 +55,8 @@ Komputery sprawdza teraz jeden plik z zestawu, **`sprawdz.bat`**. Kontroluje Pyt
 | Literówka albo złe wcięcie w `main.py` | `uruchom.bat` pokazuje po polsku linię i przyczynę (Tab zamiast spacji, brak dwukropka, kodowanie pliku) | Poprawić, zapisać, uruchomić jeszcze raz. |
 | Pi zrestartowało się w trakcie zajęć | usługi na chwilę offline | Poczekać: usługi wracają po około pół minuty, Wi-Fi GestMQ po minucie lub dwóch. Punkty grup są zapisane na karcie i wracają same. Zeruje je tylko przycisk na lab.html. |
 | Pi nie startuje | brak Wi-Fi GestMQ, zielona dioda nie miga | Zapasowa karta SD. Jeśli dalej nic: laptop jako serwer (`make server-local`, kamera laptopa), laptop kablem do sieci sali, grupy wpisują adres laptopa w SERVER. |
-| Kamera działa, ale nie widzi dłoni | na dashboardzie są klatki, a szkielet dłoni znika albo miga | Usunąć lampy i okno z kadru, doświetlić dłoń z przodu, podejść bliżej. |
-| Kamera nie daje obrazu | dashboard bez klatek | Ponowne podłączenie kamery, restart `gestmq-detector`. W ostateczności nagrane dłonie (`make replay NAME=...`), a zadania 2 i 3 grupy sprawdzają w `test.bat`. |
+| Kamera działa, ale nie widzi dłoni | lab.html pisze „Kamera działa, ale nie widzi dłoni” albo szkielet dłoni miga | Usunąć lampy i okno z kadru, doświetlić dłoń z przodu, podejść bliżej. |
+| Kamera nie daje obrazu | lab.html pisze „brak kamery” albo „brak klatek” | Ponowne podłączenie kamery, restart `gestmq-detector`. W ostateczności nagrane dłonie (`make replay NAME=...`), a zadania 2 i 3 grupy sprawdzają w `test.bat`. |
 | Za wolno na Pi 4 | mniej niż 10 klatek na sekundę | Mniejsza rozdzielczość kamery albo Pi 5. |
 | Laptop bez internetu | slajdy w przeglądarce się nie ładują | Slajdy z PDF. |
 | Listwa zasilająca | Pi się restartuje, potem nie startuje | Zasilacz prosto do gniazdka, zapasowa karta. |
