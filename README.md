@@ -40,7 +40,7 @@ Kamera USB: dowolna kamera UVC (np. Logitech C270). Gdy daje mniej niż 30 klate
 
 W sali, bez domowego Wi-Fi: 45 s po starcie Pi włącza własną sieć **GestMQ** (hasło `gestmq-demo`, zmiana: `make ap AP_PASSWORD=...`). Laptop łączy się do niej, dashboard jest pod http://10.42.0.1:8080, a klient laptopa: `make laptop BROKER=10.42.0.1`.
 
-Sprawdzone na Raspberry Pi 4 (2 GB, kamera v1 OV5647) i na Raspberry Pi 5 (4 GB, kamera USB, moduł 8 diod), oba z Raspberry Pi OS Trixie. Na Pi 5 nie sprawdziliśmy jeszcze kamery CSI ani własnej sieci Wi-Fi `GestMQ`.
+Sprawdzone na Raspberry Pi 4 (2 GB, kamera v1 OV5647) i na Raspberry Pi 5 (4 GB, kamera USB, moduł 8 diod), oba z Raspberry Pi OS Trixie. Własna sieć Wi-Fi `GestMQ` na Pi 5 włącza się i usługi są pod 10.42.0.1, ale żadne urządzenie jeszcze się do niej tam nie łączyło. Kamery CSI na Pi 5 nie sprawdziliśmy.
 
 ## Laboratorium dla studentów
 
