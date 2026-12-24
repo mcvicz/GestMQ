@@ -116,6 +116,7 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 | --- | --- | --- | --- |
 | `gestmq/detector/gesture` | detector (lub przycisk na dashboardzie) → mapper | 1 | nie |
 | `gestmq/detector/hand` | detector → grupy, serwer laba, dashboard: 21 punktów dłoni, ok. 15/s | 0 | nie |
+| `camera/view`, `camera/viewer` | detector → lab.html: mały obraz z kamery (JPEG, 8/s), tylko gdy strona o niego prosi; `GESTMQ_VIEW_HZ=0` wyłącza | 0 | nie |
 | `gestmq/<grupa>/claim` | grupa → serwer laba (Response Topic, Correlation Data) | 1 | nie |
 | `gestmq/<grupa>/result` | serwer laba → grupa: OK albo powód, punkty, opóźnienie | 1 | nie |
 | `gestmq/lab/info`, `gestmq/lab/scores` | serwer laba → wszyscy: adresy, zadania grup, punkty | 1 | tak |

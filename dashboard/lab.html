@@ -41,7 +41,7 @@
   #replays .btn::before { content: ""; width: 0; height: 0; border-left: .5rem solid var(--accent-ink); border-top: .3rem solid transparent;
                           border-bottom: .3rem solid transparent; margin-right: .1rem; }
   .menu hr { border: 0; border-top: 1px solid var(--line-2); margin: 1rem 0; }
-  #reset { width: 100%; }
+  #reset, #view-btn { width: 100%; }
 
   /* --- main area: the group tiles keep their height, the claims list takes what is left ------- */
   .main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); gap: var(--gap); min-height: 0; }
@@ -123,7 +123,17 @@
   .hand-key { display: flex; gap: 1.1rem; font: 500 .9rem/1 var(--font); color: var(--muted); white-space: nowrap; }
   .hand-key span { display: inline-flex; align-items: center; gap: .45rem; }
   .hand-key i { width: 1.1rem; height: .32rem; border-radius: 1rem; background: var(--c); }
-  .readout { display: grid; grid-template-columns: 1.7fr .8fr 1.1fr; gap: 1.4rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+  .below { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem; align-items: stretch; }
+  .hand.noview .below { grid-template-columns: minmax(0, 1fr); }
+  .view { position: relative; width: 15.5rem; aspect-ratio: 4 / 3; border-radius: .7rem; overflow: hidden; background: #0F1116; }
+  .hand.noview .view { display: none; }
+  #view { width: 100%; height: 100%; display: block; }
+  .view .off { position: absolute; inset: 0; display: grid; place-content: center; font: 400 .9rem/1.3 var(--font); color: var(--muted); }
+  .facts { display: flex; flex-direction: column; justify-content: space-between; gap: .9rem; min-width: 0; }
+  .aim { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); max-width: 94%; padding: .5rem 1rem; border-radius: .7rem;
+         background: #F5C04E; color: #1A1408; font: 650 1.15rem/1.25 var(--font); text-align: center; }
+  .aim:empty { display: none; }
+  .readout { display: grid; grid-template-columns: 1.7fr .7fr 1.1fr; gap: 1.2rem; }
   .readout > div { min-width: 0; }
   .readout .label { font-size: .95rem; margin-bottom: .35rem; white-space: nowrap; }
   .readout b { display: block; font: 650 1.9rem/1.15 var(--font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -147,7 +157,9 @@
     .rail, .modes > .label, .hand-key { display: none; }
     .connect { gap: .2rem 1.6rem; }
     .connect dd { font-size: 1.35rem; }
-    .readout { gap: .8rem; }
+    .view { width: 11rem; }
+    .readout { grid-template-columns: 1.5fr 1fr; gap: .5rem .8rem; }
+    .readout > :last-child, .leds-row .label { display: none; }
     .readout b { font-size: 1.35rem; }
     .feed .row { grid-template-columns: 5.6rem 7rem 4.2rem minmax(0, 1fr) auto; }
     .feed .t { display: none; }
@@ -200,6 +212,8 @@
           <p>Nagranie wchodzi do strumienia dłoni tak, jakby widziała je kamera (plan B bez kamery).</p>
           <div id="replays"></div>
           <hr>
+          <button id="view-btn" class="btn">Ukryj obraz z kamery</button>
+          <hr>
           <button id="reset" class="btn danger">Zeruj punkty</button>
         </div>
       </div>
@@ -221,7 +235,11 @@
         <div class="canvas-wrap">
           <canvas id="hand"></canvas>
           <div id="nohand" class="nohand"><span id="nohand-title">Czekam na kamerę…</span><small id="nohand-hint"></small></div>
+          <div id="aim" class="aim"></div>
         </div>
+        <div class="below">
+        <div class="view" title="Obraz z kamery. Celuj dłonią w środek ramki."><canvas id="view"></canvas><div id="view-off" class="off">brak podglądu</div></div>
+        <div class="facts">
         <div class="readout">
           <div><div class="label">Gest</div><b id="gesture">—</b></div>
           <div><div class="label">Palce</div><b id="count">—</b></div>
@@ -229,6 +247,8 @@
             <div class="meter"><i id="pinch"></i></div></div>
         </div>
         <div class="leds-row"><span class="label">LED-y na płytce</span><span id="leds" class="leds"></span></div>
+        </div>
+        </div>
       </article>
     </section>
   </div>
@@ -328,7 +348,7 @@ function onHand(msg) {
   if (!msg.lm) {
     state.hand = null; $("gesture").textContent = "—"; $("count").textContent = "—";
     $("pinch").style.width = "0"; $("pinch-val").textContent = "—";
-    liveMatch(null);
+    liveMatch(null); renderAim(null);
     return;
   }
   state.hand = msg; state.handAt = now;
@@ -343,25 +363,79 @@ function onHand(msg) {
   if (msg.gesture === "Pointing_Up" || (up.length === 1 && up[0] === "index")) {
     state.trail.push({ t: now, x: msg.lm[8][0], y: msg.lm[8][1] });
   }
-  liveMatch(msg, up.length);
+  liveMatch(msg, up.length); renderAim(msg);
 }
 
 // --- camera state: "no camera" and "camera sees no hand" are different problems in the room ----
+const DIM_FPS = 11;  // without enough light the camera lengthens the exposure and slows down
 function renderCamera() {
   const now = performance.now();
   // without a hand the detector still sends one message per second, so 2 s of silence means trouble
   const frames = now - state.frameAt < 2000 && state.frameAt > 0, pill = $("cam");
-  pill.className = "pill dot" + (state.replay && frames ? " accent" : frames ? " ok" : state.camera === undefined ? "" : " bad");
-  pill.textContent = frames ? (state.replay ? "z nagrania" : state.camera && state.fps ? "kamera " + Math.round(state.fps) + " fps" : "kamera")
+  const dim = frames && !state.replay && state.camera && state.fps > 0 && state.fps < DIM_FPS;
+  pill.className = "pill dot" + (state.replay && frames ? " accent" : dim ? " bad" : frames ? " ok" : state.camera === undefined ? "" : " bad");
+  pill.textContent = frames ? (state.replay ? "z nagrania" : state.camera && state.fps ? "kamera " + Math.round(state.fps) + " fps" + (dim ? ", za ciemno" : "") : "kamera")
     : state.camera ? "brak klatek" : state.camera === null ? "brak kamery" : "kamera: czekam";
   const text = frames && state.replay ? ["Koniec nagrania", ""]
-    : frames ? ["Kamera działa, ale nie widzi dłoni", "Pokaż całą dłoń, bliżej kamery i ze światłem z przodu."]
+    : frames ? ["Kamera działa, ale nie widzi dłoni", (dim ? "Jest za ciemno: zaświeć na dłoń od przodu. " : "") + "Pokaż całą dłoń, w środku ramki na małym obrazie."]
     : state.status.detector === "offline" ? ["Detektor nie działa", "Dłoń można odtworzyć z nagrania: Narzędzia."]
     : state.camera === null ? ["Brak kamery", "Podłącz ją do Raspberry Pi, wykryje się sama. Dłoń z nagrania: Narzędzia."]
     : ["Czekam na kamerę…", ""];
   $("nohand-title").textContent = text[0]; $("nohand-hint").textContent = text[1];
 }
 setInterval(renderCamera, 500);
+
+// --- small camera picture, so everybody sees where to hold the hand ---------------------------
+// The Pi sends it only while some page asks (camera/viewer every 2.5 s) and never on gestmq/#.
+const view = { on: localStorage.getItem("gestmq-view") !== "off", at: 0, busy: false };
+const GUIDE = { x: .2, y: .1, w: .6, h: .8 };  // where a hand is recognized best
+function askForView() {
+  if (view.on && !document.hidden && client.connected) client.publish("camera/viewer", "1", { qos: 0 });
+  $("view-off").style.display = performance.now() - view.at < 3000 && view.at ? "none" : "grid";
+}
+async function onView(bytes) {
+  if (!view.on || view.busy) return;
+  view.busy = true;
+  try {
+    const image = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" }));
+    const c = $("view"), ctx = c.getContext("2d"), W = c.width = 2 * image.width, H = c.height = 2 * image.height;
+    ctx.drawImage(image, 0, 0, W, H); image.close();
+    ctx.strokeStyle = "rgba(255, 255, 255, .75)"; ctx.lineWidth = 3; ctx.setLineDash([16, 10]);
+    ctx.beginPath(); ctx.roundRect(GUIDE.x * W, GUIDE.y * H, GUIDE.w * W, GUIDE.h * H, 18); ctx.stroke(); ctx.setLineDash([]);
+    const h = state.hand && !state.replay && performance.now() - state.handAt < 400 ? state.hand : null;
+    if (h) {
+      const P = h.lm.map((p) => [p[0] * W, p[1] * H]);
+      ctx.strokeStyle = C["--accent"]; ctx.lineWidth = 6; ctx.lineCap = "round";
+      [...PALM, ...Object.values(FINGERS).flatMap((j) => [[j[0], j[1]], [j[1], j[2]], [j[2], j[3]]])]
+        .forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(...P[a]); ctx.lineTo(...P[b]); ctx.stroke(); });
+    }
+    view.at = performance.now(); $("view-off").style.display = "none";
+  } catch (e) { /* a damaged picture: the next one is 1/8 s away */ } finally { view.busy = false; }
+}
+function setView(on) {
+  view.on = on; localStorage.setItem("gestmq-view", on ? "on" : "off");
+  document.querySelector(".hand").classList.toggle("noview", !on);
+  $("view-btn").textContent = on ? "Ukryj obraz z kamery" : "Pokaż obraz z kamery";
+  askForView();
+}
+
+// one hint at a time, same limits as gestmq/tools/aim.py; shown after 0.5 s so it does not flicker
+const aim = { text: "", since: 0 };
+function aimHint(h) {
+  if (!h || state.replay) return "";
+  const xs = h.lm.map((p) => p[0]), ys = h.lm.map((p) => p[1]), top = Math.min(...ys), bottom = Math.max(...ys);
+  if (bottom > .97) return "Dłoń za nisko, unieś ją";
+  if (top < .03) return "Dłoń za wysoko, opuść ją";
+  if (Math.min(...xs) < .03) return "Przesuń dłoń w prawo";
+  if (Math.max(...xs) > .97) return "Przesuń dłoń w lewo";
+  if (bottom - top < .35) return "Podejdź bliżej";
+  return "";
+}
+function renderAim(h) {
+  const text = aimHint(h), now = performance.now();
+  if (text !== aim.text) { aim.text = text; aim.since = now; }
+  if (now - aim.since > 500 || !h) $("aim").textContent = text;
+}
 
 // --- live match: which group's gesture is in front of the camera right now -----------
 // Same rules as the lab server (MediaPipe gesture with enough score, finger count from the
@@ -638,17 +712,21 @@ function setConn(on, text) {
 }
 const client = mqtt.connect(brokerUrl, { protocolVersion: 5, clientId: "gestmq-lab-view-" + Math.random().toString(16).slice(2, 8), reconnectPeriod: 2000 });
 client.on("connect", () => {
-  setConn(true, "połączony");
+  setConn(true, "połączony"); askForView();
   client.subscribe([
-    { topic: "gestmq/detector/hand", qos: 0 }, { topic: "gestmq/detector/gesture", qos: 1 }, { topic: "gestmq/detector/telemetry", qos: 0 },
+    { topic: "gestmq/detector/hand", qos: 0 }, { topic: "gestmq/detector/gesture", qos: 1 }, { topic: "gestmq/detector/telemetry", qos: 0 }, { topic: "camera/view", qos: 0 },
     { topic: "gestmq/lab/info", qos: 1 }, { topic: "gestmq/lab/scores", qos: 1 },
     { topic: "gestmq/+/result", qos: 1 }, { topic: "gestmq/+/claim", qos: 1 }, { topic: "gestmq/+/status", qos: 1 },
     { topic: "gestmq/mapper/mode", qos: 1 }, { topic: "gestmq/led/cmd", qos: 1 },
   ].map((s) => s.topic), { qos: 1 });
 });
+setInterval(askForView, 2500);
+document.addEventListener("visibilitychange", askForView);
+$("view-btn").onclick = () => setView(!view.on);
 client.on("close", () => { setConn(false, "ponawiam…"); });
 
 client.on("message", (topic, payload) => {
+  if (topic === "camera/view") { onView(payload); return; }
   const text = payload.toString();
   const [, who, kind] = topic.split("/");
   if (kind === "status") { state.status[who] = text; renderGroups(); return; }
@@ -670,6 +748,7 @@ $("reset").onclick = () => {
 };
 readColors();
 setConn(false, "łączę…");
+setView(view.on);
 renderModes();
 requestAnimationFrame(drawHand);
 </script>

@@ -54,6 +54,11 @@ def topic(client: str, kind: str) -> str:
 GESTURE = topic("detector", "gesture")
 HAND = topic("detector", "hand")
 DETECTOR_TELEMETRY = topic("detector", "telemetry")
+# The small camera picture for the projector, JPEG bytes. Outside gestmq/ on purpose: the groups
+# and everybody else on gestmq/# get JSON only. Sent only while a page keeps asking for it.
+CAMERA_VIEW = "camera/view"
+CAMERA_VIEWER = "camera/viewer"  # any message = "somebody is looking", good for VIEWER_TTL_S
+VIEWER_TTL_S = 6
 MAPPER_MODE = topic("mapper", "mode")
 MAPPER_CONTROL = topic("mapper", "control")  # {"mode": "..."} from the dashboard
 MAPPER_TELEMETRY = topic("mapper", "telemetry")

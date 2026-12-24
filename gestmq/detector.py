@@ -75,6 +75,7 @@ class DetectorSettings:
     cooldown_s: float
     telemetry_s: float
     hand_hz: float  # landmark stream rate limit
+    view_hz: float  # small camera pictures per second while a dashboard shows them; 0 = never
     preview: bool  # OpenCV window with the current label, for development
 
     @classmethod
@@ -93,6 +94,7 @@ class DetectorSettings:
             cooldown_s=float(env("COOLDOWN_S", "1.0")),
             telemetry_s=float(env("TELEMETRY_S", "5")),
             hand_hz=float(env("HAND_HZ", "15")),
+            view_hz=float(env("VIEW_HZ", "8")),
             preview=env("PREVIEW", "0") == "1",
         )
 
@@ -325,6 +327,31 @@ def landmarks(result) -> list[list[float]] | None:
     return [[round(p.x, 4), round(p.y, 4), round(p.z, 4)] for p in result.hand_landmarks[0]]
 
 
+class CameraView:
+    """The camera picture for the projector: small JPEGs, only while a page asks for them."""
+
+    WIDTH = 320
+    QUALITY = 60
+
+    def __init__(self, hz: float) -> None:
+        self.interval = 1 / hz if hz > 0 else None
+        self._wanted_until = float("-inf")
+        self._last = float("-inf")
+
+    def asked(self, now_s: float) -> None:
+        self._wanted_until = now_s + protocol.VIEWER_TTL_S
+
+    def jpeg(self, frame: np.ndarray, now_s: float) -> bytes | None:
+        """The picture to send now, or None: nobody is looking, or it is too early for the next one."""
+        if self.interval is None or now_s > self._wanted_until or now_s - self._last < self.interval:
+            return None
+        self._last = now_s
+        height, width = frame.shape[:2]
+        if width > self.WIDTH:
+            frame = cv2.resize(frame, (self.WIDTH, height * self.WIDTH // width), interpolation=cv2.INTER_AREA)
+        return cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, self.QUALITY])[1].tobytes()
+
+
 def cpu_temp_c() -> float | None:
     try:
         return round(int(Path("/sys/class/thermal/thermal_zone0/temp").read_text()) / 1000, 1)
@@ -347,7 +374,9 @@ def main() -> int:
     setup_logging()
     cfg = DetectorSettings.from_env()
     stop = stop_event()
+    view = CameraView(cfg.view_hz)
     service = Service("detector", BrokerSettings.from_env())
+    service.subscribe(protocol.CAMERA_VIEWER, protocol.QOS_STREAM, lambda *_: view.asked(time.monotonic()))
     service.start()
 
     recognizer = build_recognizer(cfg.model, cfg.hand_confidence)
@@ -421,6 +450,10 @@ def main() -> int:
                     lm=points,
                 )
                 service.publish(protocol.HAND, payload, protocol.QOS_STREAM)
+
+            jpeg = view.jpeg(frame, now_s)
+            if jpeg is not None:
+                service.publish(protocol.CAMERA_VIEW, jpeg, protocol.QOS_STREAM)
 
             fired = debouncer.update(label, now_s)
             if fired:

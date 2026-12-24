@@ -7,7 +7,8 @@ import pytest
 cv2 = pytest.importorskip("cv2")
 np = pytest.importorskip("numpy")
 
-from gestmq.detector import Camera, rotation, upright_mirror  # noqa: E402
+from gestmq import protocol  # noqa: E402
+from gestmq.detector import Camera, CameraView, rotation, upright_mirror  # noqa: E402
 
 
 @pytest.fixture
@@ -61,3 +62,21 @@ def test_wrong_rotation_is_reported():
     assert rotation("180") == 180
     with pytest.raises(SystemExit, match="GESTMQ_ROTATE=45"):
         rotation("45")
+
+
+def test_camera_view_is_sent_only_while_somebody_looks():
+    view = CameraView(hz=10)
+    frame = np.zeros((480, 640, 3), np.uint8)
+    assert view.jpeg(frame, 0.0) is None  # nobody asked
+    view.asked(0.0)
+    jpeg = view.jpeg(frame, 0.0)
+    assert cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR).shape == (240, 320, 3)
+    assert view.jpeg(frame, 0.05) is None  # not more often than hz
+    assert view.jpeg(frame, 0.2) is not None
+    assert view.jpeg(frame, protocol.VIEWER_TTL_S + 0.1) is None  # the page is gone
+
+
+def test_camera_view_can_be_switched_off():
+    view = CameraView(hz=0)
+    view.asked(0.0)
+    assert view.jpeg(np.zeros((240, 320, 3), np.uint8), 0.0) is None
