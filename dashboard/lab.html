@@ -42,6 +42,7 @@
                           border-bottom: .3rem solid transparent; margin-right: .1rem; }
   .menu hr { border: 0; border-top: 1px solid var(--line-2); margin: 1rem 0; }
   #reset, #view-btn { width: 100%; }
+  #replay-pin { width: 100%; margin-top: .45rem; }
 
   /* --- main area: the group tiles keep their height, the claims list takes what is left ------- */
   .main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); gap: var(--gap); min-height: 0; }
@@ -55,18 +56,19 @@
   .g-head i { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--c); }
   .group.offline .g-head i { background: transparent; box-shadow: inset 0 0 0 .18rem var(--c); }
   .g-head .name { min-width: 0; font: 650 1.6rem/1.15 var(--font); letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .g-head .st { display: none; }
+  .g-head .st, .g-head .extra { display: none; }
+  .group.thumb .extra { display: inline-flex; }
   .group.offline .st { display: inline-flex; }
   .g-score { margin-left: auto; white-space: nowrap; }
   .g-score .points { display: inline-block; font: 700 2.7rem/.95 var(--font); letter-spacing: -.04em; font-variant-numeric: tabular-nums; transform-origin: right center; }
   .g-score .unit { margin-left: .3rem; font: 500 1rem/1 var(--font); color: var(--muted); }
-  .tasks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr) minmax(0, .85fr); gap: .5rem; }
+  .tasks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.45fr) minmax(0, .8fr) minmax(0, .8fr); gap: .45rem; }
   .task { position: relative; min-width: 0; padding: .6rem .55rem .6rem .65rem; border-radius: .75rem; background: var(--card-2);
           border: 1px solid transparent; color: var(--ink-2); transition: background-color .2s, border-color .2s; }
   .task .pic { display: block; height: 1.9rem; font: 700 1.7rem/1.9rem var(--font); color: var(--ink); }
   .task .pic svg { width: 1.6rem; height: 1.9rem; }
   .task b { display: block; margin-top: .3rem; font: 600 .95rem/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .task .tick { position: absolute; right: .6rem; top: .65rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--faint); }
+  .task .tick { position: absolute; right: .5rem; top: .65rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--faint); }
   .task.done { background: color-mix(in oklab, var(--c) 17%, var(--card)); color: var(--ink); }
   .task.done .tick { background: var(--c); box-shadow: none; }
   .task.done .tick::after { content: ""; position: absolute; left: 37%; top: 20%; width: 24%; height: 44%;
@@ -110,6 +112,20 @@
   .feed .x { color: var(--ink-2); }
   .feed .row.new { animation: rowin .5s ease-out; }
   @keyframes rowin { from { background: rgba(255, 255, 255, .05); } to { background: transparent; } }
+  /* --- the safe (task 4): takes the place of the claims list while it is on ------------------------ */
+  .safe { display: none; grid-template-rows: auto minmax(0, 1fr); padding: .95rem 1.2rem 1rem; overflow: hidden; }
+  .left.safe-on .safe { display: grid; }
+  .left.safe-on .feedcard { display: none; }
+  .safe .card-head { flex-wrap: nowrap; margin-bottom: .6rem; }
+  .safe-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.8rem; align-items: center; min-height: 0; }
+  .digits { display: flex; gap: .6rem; }
+  .digit { width: 4.6rem; height: 5.6rem; display: grid; place-content: center; border-radius: .9rem; background: var(--card-2);
+           border: 1px solid var(--line-2); color: var(--faint); font: 700 3.2rem/1 var(--font); font-variant-numeric: tabular-nums; }
+  .digit.read { background: color-mix(in oklab, var(--accent) 22%, var(--card)); border-color: var(--accent); color: var(--ink); }
+  .safe-side { min-width: 0; display: grid; gap: .7rem; }
+  .safe-side p { margin: 0; font: 500 1.15rem/1.35 var(--font); color: var(--ink-2); }
+  .opened { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .opened span { padding: .4rem .8rem; border-radius: .6rem; background: var(--c); color: var(--on-c, #fff); font: 650 1.1rem/1.2 var(--font); white-space: nowrap; }
   .empty-note { padding: .8rem 0; color: var(--faint); font-size: 1rem; }
 
   /* --- hand ------------------------------------------------------------------- */
@@ -165,6 +181,11 @@
     .readout b { font-size: 1.35rem; }
     .feed .row { grid-template-columns: 5.6rem 7rem 4.2rem minmax(0, 1fr) auto; }
     .feed .t { display: none; }
+    .task { padding: .5rem .35rem .5rem .45rem; }
+    .task b { font-size: .82rem; }
+    .task .tick { right: .35rem; width: 1rem; height: 1rem; }
+    .digit { width: 3.4rem; height: 4.4rem; font-size: 2.4rem; }
+    .safe-body { gap: 1rem; }
   }
   /* small windows: one column, scrolling */
   @media (max-width: 1000px), (max-height: 600px) {
@@ -213,6 +234,7 @@
           <h3>Odtwórz nagraną dłoń</h3>
           <p>Nagranie wchodzi do strumienia dłoni tak, jakby widziała je kamera (plan B bez kamery).</p>
           <div id="replays"></div>
+          <button id="replay-pin" class="btn">PIN do sejfu: 4 losowe cyfry</button>
           <hr>
           <button id="view-btn" class="btn">Ukryj obraz z kamery</button>
           <hr>
@@ -226,8 +248,15 @@
         <div id="groups" class="groups"></div>
         <article class="card feedcard">
           <div class="card-head"><h2 class="card-title">Zgłoszenia grup</h2><span class="spacer"></span>
-            <span class="fact" title="Mediana z 20 ostatnich zgłoszeń">od klatki do odpowiedzi: <b id="lat">—</b></span></div>
+            <span class="fact" title="Mediana z 20 ostatnich zgłoszeń">od klatki do odpowiedzi: <b id="lat">—</b></span>
+            <button id="safe-start" class="btn" title="Zadanie 4: kamera czyta PIN pokazywany palcami">Uruchom sejf</button></div>
           <div id="feed" class="feed"><div class="empty-note">Tu pojawią się zgłoszenia grup i odpowiedzi serwera.</div></div>
+        </article>
+        <article class="card safe" id="safe">
+          <div class="card-head"><h2 class="card-title">Sejf</h2><span id="safe-round" class="fact"></span><span class="spacer"></span>
+            <button id="safe-stop" class="btn">Zakończ</button></div>
+          <div class="safe-body"><div id="digits" class="digits"></div>
+            <div class="safe-side"><p id="safe-text"></p><div id="opened" class="opened"></div></div></div>
         </article>
       </div>
 
@@ -267,7 +296,7 @@ const MODES = [["slides", "Slajdy", "Kciuk w górę i w dół przełącza slajdy
                ["lab", "Lab", "Tryb zajęć: gesty liczą się tylko grupom, laptop nie reaguje"]];
 // MediaPipe names as pictures; the groups still need the exact name for their code
 const PICS = { Thumb_Up: "👍", Thumb_Down: "👎", Victory: "✌️", Pointing_Up: "☝️", Open_Palm: "✋", Closed_Fist: "✊", ILoveYou: "🤟" };
-const TASKS = ["hello", "builtin", "fingers"];
+const TASKS = ["led", "builtin", "fingers", "safe"];  // the thumb is a bonus, shown as a pill next to the name
 const PALM = [[0, 1], [0, 5], [5, 9], [9, 13], [13, 17], [0, 17]];
 const FINGERS = {thumb: [1,2,3,4], index: [5,6,7,8], middle: [9,10,11,12], ring: [13,14,15,16], pinky: [17,18,19,20]};
 const $ = (id) => document.getElementById(id);
@@ -278,7 +307,7 @@ const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize
 const safeColor = (c) => typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c) ? c : "#8B92A2";
 const groupsList = () => (state.info && Array.isArray(state.info.groups) ? state.info.groups : []);
 
-const state = { info: null, scores: {}, status: {}, shows: {}, last: {}, mode: null,
+const state = { info: null, safe: null, scores: {}, status: {}, shows: {}, last: {}, mode: null,
                 hand: null, handAt: 0, frameW: 640, frameH: 480, trail: [], leds: [],
                 live: {}, streak: {}, victory: 0, camera: undefined, fps: null, frameAt: 0, replay: false, latencies: [], rows: new Map() };
 
@@ -291,6 +320,8 @@ function isUp(h, finger) {
   return dist(h, 0, j[3]) > dist(h, 0, j[1]);
 }
 function fingersUp(h) { return Object.keys(FINGERS).filter((f) => isUp(h, f)); }
+// task 3 counts without the thumb, so the number on the projector does too: "3" or "3 + kciuk"
+function countOf(up) { return up.filter((f) => f !== "thumb").length; }
 
 // --- hand canvas ------------------------------------------------------------
 const C = {};
@@ -357,7 +388,7 @@ function onHand(msg) {
   if (msg.w && msg.h) { state.frameW = msg.w; state.frameH = msg.h; }
   $("gesture").textContent = msg.gesture && msg.gesture !== "None" ? ((PICS[msg.gesture] || "") + " " + msg.gesture).trim() : "—";
   const up = fingersUp(msg);
-  $("count").textContent = up.length;
+  $("count").textContent = countOf(up) + (up.includes("thumb") ? " + kciuk" : "");
   const pinch = dist(msg, 4, 8) / (dist(msg, 0, 9) || 1);
   const pct = Math.max(0, Math.min(100, (1 - (pinch - 0.1) / 0.9) * 100));
   $("pinch").style.width = pct + "%";
@@ -365,7 +396,7 @@ function onHand(msg) {
   if (msg.gesture === "Pointing_Up" || (up.length === 1 && up[0] === "index")) {
     state.trail.push({ t: now, x: msg.lm[8][0], y: msg.lm[8][1] });
   }
-  liveMatch(msg, up.length); renderAim(msg);
+  liveMatch(msg, countOf(up)); renderAim(msg);
 }
 
 // --- camera state: "no camera" and "camera sees no hand" are different problems in the room ----
@@ -481,10 +512,14 @@ function onColor(hex) {
   const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16) / 255).map((v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
   return .2126 * r + .7152 * g + .0722 * b > .36 ? "#111318" : "#fff";
 }
-const LINK = '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+const BULB = '<svg class="ico-svg" viewBox="0 0 24 24"><path d="M9 17.5h6M10 20.5h4"/><path d="M8.6 14.5a6 6 0 1 1 6.8 0c-.5.4-.9 1-.9 1.6v1.4h-5v-1.4c0-.6-.4-1.2-.9-1.6Z"/></svg>';
+const LOCK = '<svg class="ico-svg" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2"/></svg>';
 // what a task is about, in words: the same text on the tile and in the claims list
 function taskText(g, task, claim) {
-  if (task === "hello") return "połączenie";
+  if (task === "hello") return "powitanie";
+  if (task === "led") return "diody";
+  if (task === "thumb") return "kciuk";
+  if (task === "safe") return "sejf";
   if (task === "builtin") return (claim && claim.gesture) || (g ? g.builtin : "gest");
   if (task === "fingers") { const n = claim ? claim.count : g && g.fingers; return Number.isInteger(n) ? plural(n) : "palce"; }
   return String(task);
@@ -499,11 +534,12 @@ function renderGroups() {
       const el = document.createElement("article");
       el.className = "card group"; el.id = "group-" + g.id;
       el.style.setProperty("--c", safeColor(g.color)); el.style.setProperty("--on-c", onColor(safeColor(g.color)));
-      el.innerHTML = '<div class="g-head"><i></i><span class="name"></span><span class="pill st">niepołączona</span>' +
+      el.innerHTML = '<div class="g-head"><i></i><span class="name"></span><span class="pill st">niepołączona</span><span class="pill ok extra">+ kciuk</span>' +
         '<div class="g-score"><span class="points">0</span><span class="unit">pkt</span></div></div>' +
         '<ul class="tasks">' + TASKS.map((t) => '<li class="task" data-t="' + t + '"><span class="pic"></span><b></b><span class="tick"></span></li>').join("") + "</ul>" +
         '<div class="show"><span class="emoji"></span><span class="text"></span></div><div class="last"><span class="pill"></span><span class="txt"></span></div>';
-      el.querySelector('[data-t="hello"] .pic').innerHTML = LINK;
+      el.querySelector('[data-t="led"] .pic').innerHTML = BULB;
+      el.querySelector('[data-t="safe"] .pic').innerHTML = LOCK;
       box.appendChild(el);
     });
     renderLeds();
@@ -513,6 +549,7 @@ function renderGroups() {
     const score = state.scores[g.id] || { points: 0, done: {} };
     el.querySelector(".name").textContent = g.name;
     el.classList.toggle("offline", state.status[g.id] !== "online");
+    el.classList.toggle("thumb", !!(score.done && score.done.thumb));
     el.querySelector(".points").textContent = score.points;
     el.querySelector(".g-score").title = "poprawne zgłoszenia: " + (score.ok || 0) + ", błędne: " + (score.wrong || 0);
     TASKS.forEach((t) => {
@@ -537,13 +574,13 @@ function renderGroups() {
   });
 }
 
-// all three tasks done: a bigger burst from that tile (scores are retained, so not on page load)
+// all four tasks done: a bigger burst from that tile (scores are retained, so not on page load)
 const doneCount = (sc) => TASKS.filter((t) => sc && sc.done && sc.done[t]).length;
 let scoresSeen = false;
 function onScores(scores) {
   if (scoresSeen) {
     Object.keys(scores).forEach((id) => {
-      if (doneCount(scores[id]) === 3 && doneCount(state.scores[id]) < 3) setTimeout(() => groupBurst(id, 220, PARTY), 300);
+      if (doneCount(scores[id]) === TASKS.length && doneCount(state.scores[id]) < TASKS.length) setTimeout(() => groupBurst(id, 220, PARTY), 300);
     });
   }
   scoresSeen = true;
@@ -556,7 +593,7 @@ function flash(id) {
 }
 
 function onResult(group, msg) {
-  state.last[group] = msg;
+  if (msg.task !== "hello") state.last[group] = msg;
   if (msg.ok && msg.show && (msg.show.text || msg.show.emoji)) { state.shows[group] = msg.show; flash(group); }
   if (msg.ok && msg.points) groupBurst(group, 70);
   if (msg.latency_ms != null) {
@@ -565,6 +602,32 @@ function onResult(group, msg) {
   }
   renderGroups();
   answerRow(group, msg);
+}
+
+// --- the safe (retained gestmq/lab/safe): four digits read from the camera, who opened it ------
+const plDigits = (n) => (n === 1 ? "1 cyfra" : n >= 2 && n <= 4 ? n + " cyfry" : n + " cyfr");
+function renderSafe() {
+  const s = state.safe || {}, on = !!s.on, length = Math.max(1, Math.min(8, s.length || 4));
+  document.querySelector(".left").classList.toggle("safe-on", on);
+  if (!on) return;
+  $("safe-round").textContent = "runda " + (s.round || 1);
+  const box = $("digits"); box.textContent = "";
+  for (let i = 0; i < length; i++) {
+    const el = document.createElement("span"), read = i < (s.read || 0);
+    el.className = "digit" + (read ? " read" : "");
+    el.textContent = Array.isArray(s.pin) ? s.pin[i] : read ? "✓" : "";
+    box.appendChild(el);
+  }
+  const opened = Array.isArray(s.opened) ? s.opened : [];
+  $("safe-text").textContent = opened.length ? "Otworzyły:" : s.pin ? "PIN odczytany, czekam na programy grup"
+    : s.read ? plDigits(s.read) + " z " + length + ", pokaż następną (inną niż poprzednia)" : "Pokaż do kamery " + length + " cyfry od 1 do 4, każdą przez sekundę, kciuk schowany";
+  const list = $("opened"); list.textContent = "";
+  opened.forEach((o) => {
+    const g = groupsList().find((x) => x.id === o.group), el = document.createElement("span");
+    el.textContent = g ? g.name : o.group;
+    el.style.setProperty("--c", safeColor(g && g.color)); el.style.setProperty("--on-c", onColor(safeColor(g && g.color)));
+    list.appendChild(el);
+  });
 }
 
 // --- claims list: a row per claim, matched with the server's answer by the claim id --------
@@ -585,14 +648,16 @@ function addRow(group, msg, what) {
   return row;
 }
 function claimRow(group, msg) {
+  if (msg.task === "hello") return;  // everybody says hello, the tile shows it
   if (state.rows.has(group + "/" + msg.id)) return;  // the same claim sent again
   addRow(group, msg, taskText(groupsList().find((x) => x.id === group), msg.task, msg));
 }
 function answerRow(group, msg) {
+  if (msg.task === "hello") return;
   const row = state.rows.get(group + "/" + msg.id) || addRow(group, msg, taskText(groupsList().find((x) => x.id === group), msg.task));
   const pill = row.querySelector(".pill");
   pill.className = "pill " + (msg.ok ? "ok" : "bad"); pill.textContent = msg.ok ? "OK" : "Błąd";
-  const why = String(msg.reason || "").replace(/^OK\s*/, "").replace(/^\((.*)\)$/, "$1");
+  const why = msg.task === "hello" ? "" : String(msg.reason || "").replace(/^OK\s*/, "").replace(/^\((.*)\)$/, "$1");
   const x = row.querySelector(".x"); x.textContent = x.title = msg.points ? "+" + msg.points + " pkt" : why;
   row.querySelector(".ms").textContent = msg.latency_ms != null ? Math.round(msg.latency_ms) + " ms" : "";
 }
@@ -717,7 +782,7 @@ client.on("connect", () => {
   setConn(true, "połączony"); askForView();
   client.subscribe([
     { topic: "gestmq/detector/hand", qos: 0 }, { topic: "gestmq/detector/gesture", qos: 1 }, { topic: "gestmq/detector/telemetry", qos: 0 }, { topic: "camera/view", qos: 0 },
-    { topic: "gestmq/lab/info", qos: 1 }, { topic: "gestmq/lab/scores", qos: 1 },
+    { topic: "gestmq/lab/info", qos: 1 }, { topic: "gestmq/lab/scores", qos: 1 }, { topic: "gestmq/lab/safe", qos: 1 },
     { topic: "gestmq/+/result", qos: 1 }, { topic: "gestmq/+/claim", qos: 1 }, { topic: "gestmq/+/status", qos: 1 },
     { topic: "gestmq/mapper/mode", qos: 1 }, { topic: "gestmq/led/cmd", qos: 1 },
   ].map((s) => s.topic), { qos: 1 });
@@ -738,12 +803,17 @@ client.on("message", (topic, payload) => {
   else if (topic === "gestmq/detector/telemetry") { state.camera = msg.camera || null; state.fps = msg.fps; renderCamera(); }
   else if (topic === "gestmq/lab/info") { state.info = msg; renderInfo(); renderGroups(); renderLeds(); }
   else if (topic === "gestmq/lab/scores") onScores(msg.scores || {});
+  else if (topic === "gestmq/lab/safe") { state.safe = msg; renderSafe(); }
   else if (topic === "gestmq/mapper/mode") { state.mode = msg.mode; renderModes(); }
   else if (topic === "gestmq/led/cmd") ledCommand(msg);
   else if (kind === "result") onResult(who, msg);
   else if (kind === "claim") claimRow(who, msg);
 });
 
+const labControl = (fields) => client.publish("gestmq/lab/control", JSON.stringify({ v: 1, ts: Date.now(), src: "dashboard", ...fields }), { qos: 1 });
+$("safe-start").onclick = () => labControl({ action: "safe", on: true });
+$("safe-stop").onclick = () => labControl({ action: "safe", on: false });
+$("replay-pin").onclick = () => labControl({ action: "replay", sample: "PIN" });
 $("reset").onclick = () => {
   if (confirm("Wyzerować punkty wszystkich grup?"))
     client.publish("gestmq/lab/control", JSON.stringify({ v: 1, ts: Date.now(), src: "dashboard", action: "reset" }), { qos: 1 });

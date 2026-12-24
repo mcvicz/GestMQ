@@ -57,7 +57,7 @@ def test_four_groups_score_through_the_lab_server(broker, tmp_path):
         z.extractall(tmp_path)
     kit = tmp_path / "gestlab"
 
-    state = {"status": {}, "scores": None, "leds": set(), "results": []}
+    state = {"status": {}, "scores": None, "leds": set(), "results": [], "safe": {}}
     lock = threading.Lock()
 
     def on_message(client, userdata, m):
@@ -68,6 +68,8 @@ def test_four_groups_score_through_the_lab_server(broker, tmp_path):
                 state["scores"] = json.loads(m.payload)["scores"]
             elif m.topic == "gestmq/led/cmd":
                 state["leds"].add(json.loads(m.payload)["led"])
+            elif m.topic == protocol.LAB_SAFE:
+                state["safe"] = json.loads(m.payload)
             elif m.topic.endswith("/result"):
                 state["results"].append(json.loads(m.payload))
 
@@ -75,11 +77,12 @@ def test_four_groups_score_through_the_lab_server(broker, tmp_path):
     observer.on_message = on_message
     observer.connect("127.0.0.1", port)
     observer.subscribe([("gestmq/+/status", 1), (protocol.LAB_SCORES, 1), ("gestmq/led/cmd", 1),
+                        (protocol.LAB_SAFE, 1),
                         ("gestmq/+/result", 1)])
     observer.loop_start()
 
     os.environ.update(GESTMQ_LAB_CONFIG=str(ROOT / "deploy" / "lab.json"),
-                      GESTMQ_SAMPLES=str(ROOT / "lab" / "kit" / "probki"), GESTMQ_REPLAY_HZ="40")
+                      GESTMQ_SAMPLES=str(ROOT / "lab" / "kit" / "probki"), GESTMQ_REPLAY_HZ="20")
     services = [spawn("gestmq.lab", port), spawn("gestmq.clients.led", port, "--host", "127.0.0.1",
                                                   "--port", str(port), "--mock")]
     python = kit_python()
@@ -90,11 +93,18 @@ def test_four_groups_score_through_the_lab_server(broker, tmp_path):
     try:
         assert wait_for(lambda: all(state["status"].get(n) == "online" for n in GROUPS + ["lab", "led"]), 15), \
             state["status"]
-        assert wait_for(lambda: state["scores"] and all(state["scores"][g]["done"]["hello"] for g in GROUPS), 10)
+        assert wait_for(lambda: state["scores"] and all(state["scores"][g]["done"]["led"] for g in GROUPS), 10)
 
-        for name in ["Thumb_Up", "Thumb_Down", "Victory", "Pointing_Up", "3_palce", "4_palce"]:
-            observer.publish(protocol.LAB_CONTROL, protocol.encode("test", action="replay", sample=name), qos=1)
-            time.sleep(1.2)  # 20 frames at 40/s, then the claims and answers
+        def control(**fields):
+            observer.publish(protocol.LAB_CONTROL, protocol.encode("test", **fields), qos=1)
+
+        for name in ["Thumb_Up", "Thumb_Down", "Victory", "Pointing_Up", "3_palce", "4_palce", "5_palcow"]:
+            control(action="replay", sample=name)
+            time.sleep(1.2)  # 20 frames at 20/s, then the claims and answers
+        # the safe: four digits, everybody reads the PIN from the same frames
+        control(action="safe", on=True)
+        control(action="replay", sample="PIN")
+        assert wait_for(lambda: len(state["safe"].get("opened", [])) == 4, 15), state["safe"]
 
         def all_done():
             scores = state["scores"] or {}
@@ -103,7 +113,7 @@ def test_four_groups_score_through_the_lab_server(broker, tmp_path):
         assert wait_for(all_done, 10), json.dumps(state["scores"], indent=1)
         with lock:
             assert all(state["scores"][g]["wrong"] == 0 for g in GROUPS), state["results"]
-            assert state["scores"]["g3"]["points"] >= 1 + 1 + 2
+            assert [state["scores"][g]["points"] for g in GROUPS] == [1 + 2 + 3 + 2 + 4] * 4
             assert state["leds"] == {0, 1, 2, 3}
             latencies = [r["latency_ms"] for r in state["results"] if r.get("latency_ms") is not None]
         assert latencies and max(latencies) < 1000

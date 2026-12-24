@@ -5,6 +5,8 @@ student kit (students write their own version in task 3). The dashboard has a
 JavaScript copy of the same rules for its live finger count.
 
 Rules, rotation independent (they work for a hand pointing up, down or sideways):
+- task 3 counts index..pinky (0-4); the thumb is a separate bonus, because its
+  half-folded position is ambiguous even for a person.
 - index..pinky: extended when the tip is farther from the wrist than the PIP
   joint. Measured on the sample images: extended >= 1.24x, folded <= 0.84x.
 - thumb: extended when its tip is farther from the pinky knuckle (17) than its
@@ -32,4 +34,5 @@ def fingers_up(hand: Hand) -> list[str]:
 
 
 def count(hand: Hand) -> int:
-    return len(fingers_up(hand))
+    """Extended fingers without the thumb, 0-4: what task 3 asks for."""
+    return len([finger for finger in fingers_up(hand) if finger != "thumb"])

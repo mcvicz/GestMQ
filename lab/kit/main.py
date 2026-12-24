@@ -1,14 +1,14 @@
-"""Laboratorium GestMQ: program waszej grupy.
+"""GestMQ: program waszej grupy.
 
-Uruchomienie:   python main.py          (Windows: dwuklik w uruchom.bat)
-Test offline:   python main.py --test   (Windows: test.bat), bez sieci i kamery
-Zatrzymanie:    Ctrl+C
+Piszecie TYLKO między liniami "TODO: POCZĄTEK" i "TODO: KONIEC".
+Trzy kreski ___ to puste miejsce: skasujcie je i wpiszcie swoje.
 
-Instrukcja krok po kroku, z podpowiedziami na końcu: instrukcja.pdf
-Skrót, rysunek dłoni i rozwiązywanie problemów: CZYTAJ.txt, dlon.png
+Po każdej zmianie:
+  1. Ctrl+S            zapis pliku
+  2. test.bat          sprawdza wasz kod bez kamery i pisze, co poprawić
+  3. uruchom.bat       łączy się z serwerem (zatrzymanie: Ctrl+C)
 
-Po każdej zmianie zapiszcie plik (Ctrl+S) i uruchomcie program jeszcze raz.
-Wcięcia: 4 spacje na każdy poziom, bez klawisza Tab.
+Krok po kroku: instrukcja.pdf. Rysunek dłoni z numerami punktów: dlon.png.
 """
 
 import os
@@ -17,61 +17,94 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # biblioteki z tego folderu
 from gestlab import Lab  # noqa: E402
 
-# ---------------------------------------------------------------------------
-# ZADANIE 1: połączenie.
-# GROUP i SERVER są już wpisane; sprawdźcie, czy zgadzają się z projektorem.
-# Zmieńcie TEXT, EMOJI i COLOR (tylko to, co w cudzysłowie), zapiszcie plik
-# i uruchomcie program. Kafelek waszej grupy na projektorze zmieni się na
-# "online" i pokaże wasz napis.
-# ---------------------------------------------------------------------------
-GROUP = "g1"  # wasza grupa: g1, g2, g3 albo g4
-SERVER = "10.42.0.1"  # adres serwera z projektora
-TEXT = "Cześć!"  # co pokaże wasz kafelek, gdy serwer potwierdzi gest
+GROUP = "g1"  # numer waszej grupy, wpisał go serwer
+SERVER = "10.42.0.1"  # adres serwera, jest też na projektorze
+
+# ================= TODO 0 (podpis): POCZĄTEK =================
+# Zmieńcie tekst w cudzysłowach. Zobaczycie go na projektorze.
+TEXT = "Cześć!"
 EMOJI = "👋"
-COLOR = "#e5484d"  # kolor napisu na kafelku, np. "#30a46c" albo "orange"
+COLOR = "orange"  # kolor po angielsku, np. "red", "lime", "violet"
+# ================= TODO 0: KONIEC ============================
 
 lab = Lab(GROUP, SERVER, text=TEXT, emoji=EMOJI, color=COLOR)
 
 
-# ---------------------------------------------------------------------------
-# ZADANIE 2: gotowy gest z MediaPipe.
-# Program wywołuje tę funkcję dla każdej klatki z kamery i podaje jej dłoń
-# (hand). Funkcja ma zwrócić True, gdy widać WASZ gest, a w innym razie False.
-# Nazwę gestu macie na projektorze i w konsoli ("Wasze zadania: ...").
-#   hand.gesture   gest rozpoznany przez MediaPipe, np. "Victory" albo "None"
-#   hand.score     pewność rozpoznania, od 0 do 1
-# Sprawdzenie: test.bat, kolumna "zad.2 TAK" (20/20 tylko przy waszym geście).
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
+# ZADANIE 1 (1 pkt): zapalcie swoje diody przez MQTT.
+# Program wywołuje tę funkcję raz, zaraz po połączeniu.
+# -------------------------------------------------------------
+@lab.task1
+def zapal_diody():
+    # ================= TODO 1: POCZĄTEK =================
+    # Pierwsze ___ : topic, na którym diody czekają na polecenia: gestmq/led/cmd
+    # Drugie ___   : polecenie, po angielsku "mrugnij": blink
+    lab.publish("___", {"action": "___", "led": lab.led})
+    # ================= TODO 1: KONIEC ===================
+
+
+# -------------------------------------------------------------
+# ZADANIE 2 (2 pkt): gest, który rozpoznaje MediaPipe.
+# Program wywołuje tę funkcję dla każdej klatki z kamery.
+# hand.gesture to nazwa gestu z tej klatki, np. "Open_Palm".
+# -------------------------------------------------------------
 @lab.task2
 def nasz_gest(hand):
-    return False  # TODO
+    # ================= TODO 2: POCZĄTEK =================
+    # Wpiszcie nazwę waszego gestu, dokładnie tak jak na projektorze.
+    return hand.gesture == "___"
+    # ================= TODO 2: KONIEC ===================
 
 
-# ---------------------------------------------------------------------------
-# ZADANIE 3: własne rozpoznawanie z punktów dłoni.
-# Funkcja zwraca, ile palców jest wyprostowanych (od 0 do 5). Gdy wyjdzie
-# wasza liczba (z projektora), program sam wyśle zgłoszenie, a serwer sprawdzi
-# je swoim liczeniem. Sprawdzenie: test.bat, w kolumnie "zad.3" wszędzie OK.
-#
-# Dłoń to 21 punktów (rysunek: dlon.png). Nadgarstek to punkt 0.
-#   hand.joints("index")  -> (5, 6, 7, 8): nasada MCP, staw PIP, staw DIP, czubek TIP
-#   hand.distance(a, b)   -> odległość punktów a i b w pikselach
-#   hand.point(i)         -> (x, y) punktu i w pikselach, y rośnie w dół
-#   hand.palm_size()      -> wielkość dłoni, przydatna do progów
-# Palce: "thumb", "index", "middle", "ring", "pinky".
-#
-# Podpowiedź: wyprostowany palec ma czubek dalej od nadgarstka niż staw PIP.
-# Kciuk zgina się w inną stronę; zostawcie go na koniec.
-# Więcej podpowiedzi: instrukcja.pdf, rozdział "Podpowiedzi".
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------
+# ZADANIE 3 (3 pkt): policzcie wyprostowane palce, bez kciuka.
+# Pętla for sprawdza po kolei cztery palce. Każdy palec ma cztery
+# punkty: mcp (nasada), pip (staw), dip (staw) i tip (czubek).
+# hand.distance(0, tip) to odległość nadgarstka (punkt 0) od czubka.
+# -------------------------------------------------------------
 @lab.task3
 def ile_palcow(hand):
     licznik = 0
     for palec in ("index", "middle", "ring", "pinky"):
-        mcp, pip, dip, tip = hand.joints(palec)  # numery punktów tego palca
-        # TODO: jeśli palec jest wyprostowany, dodajcie 1 do licznika
-    # TODO na koniec: kciuk, hand.joints("thumb") == (1, 2, 3, 4)
+        mcp, pip, dip, tip = hand.joints(palec)
+        # ================= TODO 3: POCZĄTEK =================
+        # Palec jest wyprostowany, gdy jego CZUBEK jest dalej od nadgarstka
+        # niż jego STAW pip. Wtedy licznik rośnie o jeden.
+        if hand.distance(0, ___) > hand.distance(0, ___):
+            licznik = licznik + ___
+        # ================= TODO 3: KONIEC ===================
     return licznik
+
+
+# -------------------------------------------------------------
+# ZADANIE 4 (4 pkt): sejf. Kamera widzi PIN pokazywany palcami.
+# Wasze liczenie z zadania 3 zamienia palce na cyfry. Program
+# wywołuje tę funkcję po każdej nowej cyfrze i podaje listę cyfr:
+# najpierw [3], potem [3, 1], potem [3, 1, 4], potem [3, 1, 4, 2].
+# -------------------------------------------------------------
+@lab.task4
+def sejf(cyfry):
+    # ================= TODO 4: POCZĄTEK =================
+    # Pierwsze ___ : ile cyfr ma PIN?
+    # Drugie ___   : numer waszej grupy, np. g7
+    # Trzecie ___  : co wysyłacie? (nazwa listy)
+    # Czwarte ___  : QoS. PIN nie może zginąć po drodze: 0 czy 1?
+    if len(cyfry) == ___:
+        lab.publish("gestmq/___/pin", {"pin": ___}, qos=___)
+    # ================= TODO 4: KONIEC ===================
+
+
+# -------------------------------------------------------------
+# BONUS dla szybkich (2 pkt): czy kciuk jest wystawiony?
+# Kciuk zgina się w poprzek dłoni, więc mierzcie od nasady małego
+# palca (punkt 17), a nie od nadgarstka. Czubek kciuka to punkt 4,
+# jego staw to punkt 3. Wzór macie w zadaniu 3.
+# -------------------------------------------------------------
+@lab.bonus
+def kciuk(hand):
+    # ================= TODO BONUS: POCZĄTEK =================
+    return False
+    # ================= TODO BONUS: KONIEC ===================
 
 
 lab.run()

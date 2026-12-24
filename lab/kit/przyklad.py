@@ -1,11 +1,10 @@
-"""Przykład z rozwiązaniem: rozpoznawanie gestu perfect (👌) z punktów dłoni.
+"""Przykład do zadania 3: czy palec wskazujący jest wyprostowany?
 
-Perfect: czubek kciuka (punkt 4) dotyka czubka palca wskazującego (punkt 8).
-Program tylko odbiera punkty dłoni i wypisuje, co z nich policzył. Niczego
-nie wysyła do serwera i nie zdobywa punktów.
+Tu niczego nie zmieniacie. Uruchomcie przyklad.bat i patrzcie na liczby, gdy
+ktoś przed kamerą prostuje i zgina palec wskazujący. Program tylko odbiera
+punkty dłoni i liczy; niczego nie wysyła i nie zdobywa punktów.
 
-Uruchomienie:  python przyklad.py      (Windows: przyklad.bat)
-Bez serwera albo z --test pokazuje nagrane dłonie z folderu probki/.
+Bez serwera (albo przyklad_test.bat) pokazuje nagrane dłonie z folderu probki/.
 """
 
 import os
@@ -15,14 +14,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # biblioteki z t
 from gestlab import watch  # noqa: E402
 
 SERVER = "10.42.0.1"  # adres serwera z projektora
-PROG = 0.3  # krótsza odległość (w wielkościach dłoni) = palce się stykają
-
-
-def perfect(hand):
-    """True, gdy kciuk dotyka palca wskazującego."""
-    odleglosc = hand.distance(4, 8)  # czubek kciuka do czubka wskazującego, w pikselach
-    wzgledna = odleglosc / hand.palm_size()  # ta sama odległość w wielkościach dłoni
-    return wzgledna < PROG
 
 
 def kazda_klatka(hand):
@@ -30,9 +21,13 @@ def kazda_klatka(hand):
     if hand is None:
         print("brak dłoni w kadrze")
         return
-    wzgledna = hand.distance(4, 8) / hand.palm_size()
-    napis = "PERFECT" if perfect(hand) else ""
-    print("klatka %s: kciuk-wskazujący %.2f dłoni  %s" % (hand.frame, wzgledna, napis))
+    czubek = hand.distance(0, 8)  # od nadgarstka (0) do czubka palca wskazującego (8)
+    staw = hand.distance(0, 6)  # od nadgarstka (0) do jego stawu pip (6)
+    if czubek > staw:
+        wynik = "WYPROSTOWANY"
+    else:
+        wynik = "zgięty"
+    print("czubek %4.0f   staw %4.0f   palec %s" % (czubek, staw, wynik))
 
 
 watch(SERVER, kazda_klatka)

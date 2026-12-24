@@ -1,8 +1,7 @@
 """Rozwiązanie wzorcowe dla prowadzących (NIE trafia do zestawu dla studentów).
 
-Działa dla każdej grupy: zadanie 2 sprawdza gest grupy z serwera, zadanie 3
-liczy palce tak samo jak serwer (gestmq/reference.py). Grupa i serwer z
-argumentów albo zmiennych środowiskowych, żeby dało się puścić 4 kopie naraz:
+Funkcje są takie jak w lab/kit/main.py po uzupełnieniu pustych miejsc; gest
+i topic biorą numer grupy z argumentu, żeby dało się puścić 4 kopie naraz:
 
     python main.py g3 10.42.0.1
     python main.py --test          (grupa z GESTMQ_GROUP, domyślnie g1)
@@ -23,10 +22,14 @@ PORT = int(os.environ.get("GESTMQ_PORT", "1883"))
 lab = Lab(GROUP, SERVER, port=PORT, text="Rozwiązanie " + GROUP, emoji="✅", color="#30a46c")
 
 
+@lab.task1
+def zapal_diody():
+    lab.publish("gestmq/led/cmd", {"action": "blink", "led": lab.led})
+
+
 @lab.task2
 def nasz_gest(hand):
-    target = lab.target or lab._offline_target() or {}
-    return hand.gesture == target.get("builtin")
+    return hand.gesture == lab.target["builtin"]  # u grup: nazwa gestu w cudzysłowie
 
 
 @lab.task3
@@ -35,12 +38,19 @@ def ile_palcow(hand):
     for palec in ("index", "middle", "ring", "pinky"):
         mcp, pip, dip, tip = hand.joints(palec)
         if hand.distance(0, tip) > hand.distance(0, pip):
-            licznik += 1
-    # kciuk: zgięty kieruje czubek w stronę małego palca (punkt 17)
-    cmc, mcp, ip, tip = hand.joints("thumb")
-    if hand.distance(tip, 17) > hand.distance(ip, 17):
-        licznik += 1
+            licznik = licznik + 1
     return licznik
+
+
+@lab.task4
+def sejf(cyfry):
+    if len(cyfry) == 4:
+        lab.publish("gestmq/" + GROUP + "/pin", {"pin": cyfry}, qos=1)
+
+
+@lab.bonus
+def kciuk(hand):
+    return hand.distance(4, 17) > hand.distance(3, 17)
 
 
 lab.run()

@@ -6,7 +6,7 @@ Static files come from dashboard/ (index.html, lab.html, mqtt.min.js). The kit:
 
     /kit/                    a page with one download per group and the
                              PowerShell line that prepares a lab PC
-    /kit/<group>/<zip>       the kit with GROUP and SERVER filled in
+    /kit/<group>/<zip>       the kit with GROUP and SERVER filled in (also g0, the presenter)
     /kit/<zip>               the kit with SERVER filled in
     /kit/instrukcja.pdf      the students' instructions
 
@@ -41,7 +41,7 @@ HOST_RE = re.compile(r"^[A-Za-z0-9.-]{1,253}$")  # IPv4 or a host name, nothing 
 ZIP_RE = re.compile(r"^/kit/(?:([a-z0-9_-]{1,16})/)?(gestlab(?:-windows)?\.zip)$")
 
 
-def make_handler(dashboard: Path, kit: Path, groups: dict):
+def make_handler(dashboard: Path, kit: Path, config: LabConfig):
     @lru_cache(maxsize=2)
     def base_zip(name: str) -> bytes:
         return (kit / "base" / name).read_bytes()
@@ -80,7 +80,7 @@ def make_handler(dashboard: Path, kit: Path, groups: dict):
             return super().do_GET()
 
         def send_kit(self, group: str | None, name: str) -> None:
-            if (group and group not in groups) or name not in ZIPS or not (kit / "base" / name).is_file():
+            if (group and group not in config.everyone) or name not in ZIPS or not (kit / "base" / name).is_file():
                 return self.send_error(404, "no such kit")
             host, _ = self.server_host()
             buf = io.BytesIO(base_zip(name))
@@ -98,7 +98,7 @@ def make_handler(dashboard: Path, kit: Path, groups: dict):
 
         def send_page(self) -> None:
             host, origin = self.server_host()
-            body = kit_page(host, origin, groups, (kit / "base" / "gestlab-windows.zip").is_file(),
+            body = kit_page(host, origin, config, (kit / "base" / "gestlab-windows.zip").is_file(),
                             (kit / "instrukcja.pdf").is_file()).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -109,10 +109,10 @@ def make_handler(dashboard: Path, kit: Path, groups: dict):
     return Handler
 
 
-def kit_page(host: str, origin: str, groups: dict, windows: bool, manual: bool) -> str:
+def kit_page(host: str, origin: str, config: LabConfig, windows: bool, manual: bool) -> str:
     zip_name = "gestlab-windows.zip" if windows else "gestlab.zip"
     cards = []
-    for g in groups.values():
+    for g in config.groups.values():
         url = f"http://{origin}/kit/{g.id}/{zip_name}"
         ps = ("$d=[Environment]::GetFolderPath('Desktop'); "
               f"iwr {url} -OutFile $env:TEMP\\gestlab.zip -UseBasicParsing; "
@@ -120,13 +120,15 @@ def kit_page(host: str, origin: str, groups: dict, windows: bool, manual: bool) 
         cards.append(f"""
   <section class="card" style="--c:{html.escape(g.color)}">
     <h2>{html.escape(g.name)} <small>({g.id})</small></h2>
-    <p>Zadanie 2: <b>{html.escape(g.builtin)}</b> · zadanie 3: <b>{fingers_pl(g.fingers)}</b></p>
+    <p>Gest: <b>{html.escape(g.builtin)}</b> · liczba: <b>{fingers_pl(g.fingers)}</b></p>
     <p><a class="button" href="/kit/{g.id}/{zip_name}">Pobierz zestaw grupy {g.id}</a>
        {'<a href="/kit/' + g.id + '/gestlab.zip">bez Pythona</a>' if windows else ''}</p>
     <p class="muted">Przygotowanie stanowiska: PowerShell, wklej i Enter (folder <code>gestlab</code> na pulpicie):</p>
     <pre onclick="pick(this)">{html.escape(ps)}</pre>
   </section>""")
     manual_link = '<a class="button" href="/kit/instrukcja.pdf">Instrukcja (PDF)</a>' if manual else ""
+    demo = (f'<p class="muted">Dla prowadzącego: <a href="/kit/{config.demo.id}/gestlab.zip">zestaw do pokazu '
+            f"({config.demo.id})</a>.</p>") if config.demo else ""
     return f"""<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GestMQ: zestaw dla grup</title>
@@ -148,11 +150,12 @@ def kit_page(host: str, origin: str, groups: dict, windows: bool, manual: bool) 
 </style></head><body><main>
 <h1>GestMQ: zestaw dla grup</h1>
 <p>Serwer: <b>{html.escape(host)}</b>. Zestaw ma ten adres i numer grupy już wpisane w <code>main.py</code>. {manual_link}</p>
-<p class="muted">Po rozpakowaniu: <code>przyklad.bat</code>, potem <code>uruchom.bat</code> i <code>test.bat</code>.
+<p class="muted">Po rozpakowaniu: <code>test.bat</code> sprawdza kod, <code>uruchom.bat</code> łączy się z serwerem.
 Gdy Windows ostrzeże przed plikiem .bat, wybierz „Więcej informacji” i „Uruchom mimo to”.
 Kliknięcie w komendę zaznacza ją do skopiowania.</p>
 <div class="grid">{''.join(cards)}
-</div></main>
+</div>
+{demo}</main>
 <script>
 function pick(el) {{
   const r = document.createRange(); r.selectNodeContents(el);
@@ -173,8 +176,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     setup_logging()
-    groups = LabConfig.load(config_path()).groups
-    server = ThreadingHTTPServer((args.bind, args.port), make_handler(args.dashboard, args.kit, groups))
+    config = LabConfig.load(config_path())
+    server = ThreadingHTTPServer((args.bind, args.port), make_handler(args.dashboard, args.kit, config))
     log.info("serving %s and the kit from %s on %s:%d", args.dashboard, args.kit, args.bind, args.port)
     try:
         server.serve_forever()

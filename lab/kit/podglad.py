@@ -1,10 +1,10 @@
 """Podgląd ruchu MQTT: wypisuje wszystko, co przechodzi przez broker.
 
-Zadanie dodatkowe: to jest cały klient MQTT w kilkunastu linijkach, bez
-biblioteki gestlab. Zmieńcie TOPIC, np. na "gestmq/+/result" albo
-"gestmq/lab/#", i zobaczcie, jak działają znaki + i #.
+To jest cały klient MQTT w kilkunastu linijkach, bez biblioteki gestlab. Tu
+niczego nie zmieniacie: podglad.bat sam pyta o topic. Spróbujcie
+"gestmq/+/result" albo "gestmq/lab/#" i zobaczcie, jak działają znaki + i #.
 
-    python podglad.py 10.42.0.1
+    python podglad.py 10.42.0.1 "gestmq/+/result"
 """
 
 import os
@@ -15,9 +15,9 @@ import paho.mqtt.client as mqtt  # noqa: E402
 from paho.mqtt.enums import CallbackAPIVersion  # noqa: E402
 
 SERVER = "10.42.0.1"  # adres serwera; można też podać go jako argument
-if len(sys.argv) > 1:
+if len(sys.argv) > 1 and sys.argv[1] != "-":
     SERVER = sys.argv[1]
-TOPIC = "gestmq/#"  # wszystko poza strumieniem dłoni (patrz niżej)
+TOPIC = sys.argv[2] if len(sys.argv) > 2 else "gestmq/#"  # wszystko poza strumieniem dłoni
 SKIP_HAND = True  # strumień dłoni to ok. 15 wiadomości na sekundę
 
 

@@ -1,148 +1,72 @@
 LABORATORIUM GESTMQ: STEROWANIE GESTAMI PRZEZ MQTT
 ==================================================
 
-Kamera przy Raspberry Pi rozpoznaje dłoń i ok. 15 razy na sekundę wysyła
-przez broker MQTT 21 punktów dłoni. Wasz program (main.py) je odbiera, sam
-rozpoznaje gest waszej grupy i zgłasza go serwerowi. Serwer sprawdza
-zgłoszenie po swojej stronie, odpowiada wam i przyznaje punkty. Wynik widać
-na projektorze.
+Kamera przy Raspberry Pi rozpoznaje dłoń i kilkanaście razy na sekundę wysyła
+przez broker MQTT 21 jej punktów. Wasz program (main.py) je odbiera, sam
+rozpoznaje gest i liczy palce, a wyniki wysyła do serwera. Serwer sprawdza je
+po swojej stronie i przyznaje punkty. Wszystko widać na projektorze.
+
+Krok po kroku, z rysunkami: instrukcja.pdf. Tu jest tylko skrót.
 
 
-START
------
-Pełna instrukcja krok po kroku: instrukcja.pdf. Jest w niej krótki kurs
-Pythona ("Python w 10 minut") i podpowiedzi do zadań (na końcu). W skrócie:
+JAK PRACUJECIE
+--------------
+Piszecie TYLKO w main.py, tylko między liniami "TODO: POCZĄTEK" i "KONIEC".
+Trzy kreski ___ to puste miejsce: skasujcie je i wpiszcie swoje.
 
-1. main.py          wasz program; otwórzcie w Notatniku (prawy przycisk,
-                    "Otwórz za pomocą") albo w IDLE / VS Code
-2. uruchom.bat      uruchamia main.py; zatrzymanie: Ctrl+C
-3. test.bat         test bez sieci i kamery, na nagranych dłoniach z probki/
-4. przyklad.bat     przykład z rozwiązaniem (gest perfect), dłoń z kamery;
-   przyklad_test.bat  ten sam przykład na nagranych dłoniach z probki/
-5. podglad.bat      podgląd ruchu MQTT
-6. sprawdz.bat      sprawdza komputer i połączenie z serwerem; gdy coś
-                    nie działa, uruchomcie go i pokażcie wynik prowadzącemu
+main.py otwórzcie w Notatniku: prawy przycisk, "Otwórz za pomocą", Notatnik.
+Po każdej zmianie:
 
-Po każdej zmianie: zapiszcie plik (Ctrl+S) i uruchomcie program jeszcze raz.
+1. Ctrl+S           zapis pliku
+2. test.bat         sprawdza kod bez kamery: DOBRZE albo co poprawić
+3. uruchom.bat      łączy się z serwerem; zatrzymanie: Ctrl+C
 
-Okno poleceń (gdy trzeba coś wpisać): w folderze gestlab kliknijcie
-w pasek adresu, wpiszcie cmd i Enter. Strzałka w górę powtarza polecenie.
+Inne pliki:
+   przyklad.bat     pokazuje na żywo odległości dla palca wskazującego
+   podglad.bat      podsłuch wiadomości na brokerze MQTT
+   sprawdz.bat      sprawdza komputer i połączenie (gdy prowadzący poprosi)
+   dlon.png         rysunek dłoni z numerami punktów
 
-GROUP i SERVER w main.py są już wpisane (zestaw pobrany z serwera ma je
-w środku). Python jest w folderze python\, nic nie trzeba instalować.
-Na Linuksie i macOS: python3 main.py (potrzebny Python 3.9+).
+GROUP i SERVER w main.py są już wpisane. Python jest w folderze python\,
+nic nie trzeba instalować. Na Linuksie i macOS: python3 main.py (Python 3.9+).
 
 
 ZADANIA
 -------
-Adres serwera, numer waszej grupy i wasze gesty są na projektorze.
+1. Diody (1 pkt)    wyślijcie polecenie "blink" na topic gestmq/led/cmd
+2. Gest (2 pkt)     porównajcie hand.gesture z nazwą waszego gestu
+3. Palce (3 pkt)    policzcie wyprostowane palce, bez kciuka
+4. Sejf (4 pkt)     wyślijcie PIN odczytany z palców na gestmq/<grupa>/pin
+Bonus (2 pkt)       czy kciuk jest wystawiony?
 
-Zadanie 1 (1 pkt): połączenie
-  W main.py sprawdźcie GROUP i SERVER (mają zgadzać się z projektorem),
-  wpiszcie TEXT, EMOJI, COLOR i uruchomcie program. Kafelek grupy na
-  projektorze zmieni się na "online", a serwer odpowie powitaniem
-  z waszymi zadaniami.
-
-Zadanie 2 (1 pkt za każde trafienie): gotowy gest MediaPipe
-  Uzupełnijcie funkcję nasz_gest(hand): ma zwracać True, gdy hand.gesture
-  to wasz gest (np. "Thumb_Up"), a w innym razie False. Test offline
-  (test.bat): w kolumnie "zad.2 TAK" 20/20 tylko przy waszym geście.
-  Potem pokażcie gest do kamery. Program wyśle zgłoszenie, gdy funkcja
-  zwróci True przez 3 klatki z rzędu.
-
-Zadanie 3 (2 pkt za każde trafienie): własne rozpoznawanie
-  Uzupełnijcie funkcję ile_palcow(hand): ma liczyć wyprostowane palce
-  z 21 punktów dłoni. Gdy wyjdzie wasza liczba, program wyśle zgłoszenie,
-  a serwer porówna je ze swoim liczeniem. Najpierw sprawdźcie się
-  offline (test.bat): kolumna "zad.3" powinna zgadzać się z "prawdziwa
-  liczba", na końcu wiersza OK. Wyprostowany palec ma czubek dalej od
-  nadgarstka niż staw PIP. Kciuk jest najtrudniejszy, zostawcie go na
-  koniec.
-
-Punkt za to samo zadanie można dostać najwyżej co 2 sekundy.
+Punkty za zadanie są raz. Każdy następny otwarty sejf to jeszcze 1 punkt.
 Złe zgłoszenie nie odejmuje punktów, a serwer napisze, co widział.
 
 
 DŁOŃ: 21 PUNKTÓW (rysunek: dlon.png)
 ----------------------------------------
     0           nadgarstek
-    1  2  3  4  kciuk:      CMC, MCP, IP, TIP (czubek)
-    5  6  7  8  wskazujący: MCP (nasada), PIP, DIP, TIP (czubek)
-    9 10 11 12  środkowy
-   13 14 15 16  serdeczny
-   17 18 19 20  mały
+    1  2  3  4  kciuk (thumb)
+    5  6  7  8  wskazujący (index):  mcp, pip, dip, tip (czubek)
+    9 10 11 12  środkowy (middle)
+   13 14 15 16  serdeczny (ring)
+   17 18 19 20  mały (pinky)
 
   hand.joints("index")   -> (5, 6, 7, 8)
   hand.distance(a, b)    -> odległość punktów a i b w pikselach
-  hand.point(i)          -> (x, y) w pikselach; y rośnie w DÓŁ
-  hand.palm_size()       -> nadgarstek do nasady środkowego palca
-  hand.gesture, hand.score, hand.side ("Left" / "Right")
-
-Odległości działają niezależnie od tego, czy dłoń jest pionowo, bokiem czy
-do góry nogami. Porównywanie samych współrzędnych y działa tylko dla dłoni
-ustawionej pionowo. Obraz z kamery jest odbity jak w lusterku.
-
-
-CO SIĘ DZIEJE W SIECI
----------------------
-  gestmq/detector/hand    QoS 0     kamera -> wy, ok. 15 klatek na sekundę
-  gestmq/<grupa>/claim    QoS 1     wy -> serwer: "w klatce 1234 jest nasz gest"
-  gestmq/<grupa>/result   QoS 1     serwer -> wy: OK albo dlaczego nie
-  gestmq/<grupa>/status   retained  "online"; "offline" wysyła broker (Last Will)
-  gestmq/lab/info         retained  adresy serwera i zadania grup
-  gestmq/lab/scores       retained  punkty, które widać na projektorze
-
-Szczegóły są opisane na początku gestlab.py.
-
-
-ZADANIA DODATKOWE (dla szybkich)
---------------------------------
-a) Podgląd ruchu: podglad.bat (albo python3 podglad.py ADRES). Zobaczcie
-   własne zgłoszenia i odpowiedzi serwera. Zmieńcie TOPIC na
-   "gestmq/+/result" i "gestmq/lab/#". Co oznaczają + i #?
-b) Last Will: zatrzymajcie program raz przez Ctrl+C, a raz zamykając okno
-   (albo wyjmując kabel sieciowy). Kiedy kafelek robi się "offline"
-   i kto wtedy wysyła tę wiadomość?
-c) Opóźnienie: serwer podaje czas od klatki z kamery do waszego zgłoszenia,
-   a program czas od zgłoszenia do odpowiedzi. Gdzie ginie najwięcej czasu?
-   Zmieńcie STABLE_FRAMES w gestlab.py i sprawdźcie ponownie.
-d) Własny gest: hand.pinch() to odległość kciuka od palca wskazującego
-   (korzysta z niej przyklad.py przy geście perfect). Wymyślcie gest,
-   którego MediaPipe nie zna (np. "rock" albo "pistolet"), i rozpoznajcie
-   go z punktów.
+  hand.gesture           -> nazwa gestu z MediaPipe, np. "Victory"
 
 
 GDY COŚ NIE DZIAŁA
 ------------------
-"Nie mogę połączyć się z ..."  Sprawdźcie SERVER w main.py (adres
+"puste miejsce ___ w linii 42"  Notatnik pokazuje numer linii na dole okna.
+"BŁĄD w pliku main.py, linia"   Najczęściej brak cudzysłowu albo dwukropka,
+    albo złe wcięcie (4 spacje na poziom, bez klawisza Tab). Ctrl+Z cofa.
+"Python nie zna nazwy ..."      Tekst musi być w cudzysłowie: "Victory".
+Nic się nie zmienia             Ctrl+S, zamknijcie stare okno, uruchomcie znowu.
+"Nie mogę połączyć się z ..."   Sprawdźcie SERVER w main.py (adres
     z projektora, bez http://) i czy komputer jest w sieci sali.
-"Na serwerze nie ma grupy ..."  GROUP ma być g1, g2, g3 albo g4.
-Okno od razu się zamyka  Przeczytajcie błąd nad "Naciśnij dowolny klawisz".
-Brak folderu gestlab  Pobierzcie zestaw grupy ze strony
-    http://ADRES_SERWERA:8080/kit/ i rozpakujcie na pulpit.
-Windows ostrzega przed plikiem .bat  "Więcej informacji", "Uruchom mimo to".
-"brak dłoni" w linii stanu  Dłoń musi być w kadrze kamery przy serwerze.
-"serwer nie zna tej klatki"  Zgłoszenie dotarło za późno; spróbujcie
-    jeszcze raz.
-Błąd w waszej funkcji  Program pokaże linię z błędem i działa dalej.
-    Wasz numer linii jest przy main.py, np. "line 47".
-
-
-PYTHON: NAJCZĘSTSZE BŁĘDY
--------------------------
-Ostatnia linia błędu mówi, co jest nie tak; numer przy "line" mówi, gdzie.
-
-  SyntaxError: expected ':'
-      brak dwukropka na końcu linii z def, if, else, for
-  IndentationError: expected an indented block ...
-      linia pod if / for / def musi być wcięta głębiej
-  IndentationError: unindent does not match any outer indentation level
-      wcięcia: 4, 8, 12 spacji, nic pomiędzy
-  TabError: inconsistent use of tabs and spaces in indentation
-      we wcięciu jest Tab; zamieńcie na spacje
-  SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
-      w warunku if ma być ==, nie =
-  SyntaxError: unterminated string literal
-      brak zamykającego cudzysłowu
-  NameError: name '...' is not defined
-      literówka w nazwie albo napis bez cudzysłowu
+"Serwer nie odpowiedział"       Literówka w topicu.
+Windows ostrzega przed .bat     "Więcej informacji", "Uruchom mimo to".
+"brak dłoni"                    Dłoń musi być w ramce na obrazie z kamery.
+"serwer nie zna tej klatki"     Zgłoszenie dotarło za późno; jeszcze raz.

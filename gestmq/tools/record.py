@@ -49,7 +49,8 @@ def main(argv: list[str] | None = None) -> int:
         if seen <= SKIP:
             return
         frame = {k: msg.get(k) for k in KEEP}
-        frame["label"] = {"gesture": hand.gesture, "count": reference.count(hand)}
+        frame["label"] = {"gesture": hand.gesture, "count": reference.count(hand),
+                          "thumb": reference.is_up(hand, "thumb")}
         frames.append(frame)
         print(f"\r{len(frames)}/{args.frames}  {hand.gesture:12}  {reference.count(hand)} fingers", end="")
         if len(frames) >= args.frames:

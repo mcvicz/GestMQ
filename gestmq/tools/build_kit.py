@@ -25,6 +25,8 @@ from pathlib import Path
 
 import paho.mqtt
 
+from ..lab import LabConfig
+
 ROOT = Path(__file__).resolve().parents[2]
 KIT = ROOT / "lab" / "kit"
 TOP = "gestlab"  # folder inside the zip
@@ -66,7 +68,8 @@ def kit_files(lab_config: Path) -> list[tuple[str, bytes]]:
             files.append((f"paho/{Path(str(f)).name}", Path(dist.locate_file(f)).read_bytes()))
 
     config = json.loads(lab_config.read_text(encoding="utf-8"))
-    tasks = {"groups": [{k: g[k] for k in ("id", "name", "builtin", "fingers")} for g in config["groups"]]}
+    lab = LabConfig.from_dict(config)
+    tasks = {"groups": [{k: v for k, v in g.public().items() if k != "color"} for g in lab.everyone.values()]}
     files.append(("zadania.json", json.dumps(tasks, ensure_ascii=False, indent=2).encode()))
     return files
 

@@ -128,8 +128,11 @@ def run_start(kit_dir, source, *args):
 def test_start_explains_syntax_errors_in_polish(kit_dir):
     main = (kit_dir / "main.py").read_text(encoding="utf-8")
     no_colon = run_start(kit_dir, main.replace("def nasz_gest(hand):", "def nasz_gest(hand)", 1))
-    assert no_colon.returncode == 1 and "linia 46" in no_colon.stdout and "dwukropka" in no_colon.stdout
-    mixed = run_start(kit_dir, main.replace("    return False  # TODO", "\treturn False\n    pass", 1))
+    line = main.splitlines().index("def nasz_gest(hand):") + 1
+    assert no_colon.returncode == 1 and f"linia {line}" in no_colon.stdout and "dwukropka" in no_colon.stdout
+    body = '    return hand.gesture == "___"'
+    assert body in main
+    mixed = run_start(kit_dir, main.replace(body, "\treturn False\n    pass", 1))
     assert mixed.returncode == 1 and "BŁĄD w pliku case.py" in mixed.stdout and "4 spacje" in mixed.stdout
 
 

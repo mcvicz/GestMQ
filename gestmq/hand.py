@@ -41,6 +41,39 @@ FINGER_NAMES_PL = {
     "pinky": "mały",
 }
 
+DIGIT_HOLD_S = 0.8  # tyle trzeba przytrzymać liczbę palców, żeby stała się cyfrą
+
+
+class DigitReader:
+    """Czyta cyfry pokazywane palcami (zadanie 4, sejf).
+
+    Cyfra to ta sama liczba palców (1-4) przez DIGIT_HOLD_S sekund. Jedna
+    klatka z inną liczbą nie przerywa odczytu, bo kamera czasem się myli.
+    Dwie takie same cyfry pod rząd liczą się raz, więc sąsiednie cyfry PIN-u
+    muszą być różne. Serwer i program grupy czytają cyfry tą samą klasą.
+    """
+
+    def __init__(self) -> None:
+        self.last: Optional[int] = None
+        self._count: Optional[int] = None
+        self._since = 0
+        self._odd = 0
+
+    def feed(self, count: Optional[int], mono_ns: int) -> Optional[int]:
+        """Liczba palców z kolejnej klatki (None: brak dłoni); oddaje cyfrę, gdy właśnie została odczytana."""
+        if count != self._count:
+            self._odd += 1
+            if self._odd >= 2 or self._count is None:
+                self._count, self._since, self._odd = count, mono_ns, 0
+            return None
+        self._odd = 0
+        if count not in (1, 2, 3, 4) or count == self.last:
+            return None
+        if mono_ns - self._since < DIGIT_HOLD_S * 1e9:
+            return None
+        self.last = count
+        return count
+
 
 class Hand:
     """Jedna dłoń z jednej klatki kamery.

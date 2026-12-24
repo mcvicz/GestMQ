@@ -37,8 +37,8 @@ def test_killed_lab_server_comes_back_with_the_scores(broker, tmp_path, monkeypa
     lab = spawn("gestmq.lab", broker)
     try:
         assert wait_points(0)
-        observer.publish(protocol.claim_topic("g2"),
-                         protocol.encode("g2", run="r1", seq=1, id="g2-r1-1", task="hello"), qos=1)
+        observer.publish(protocol.cmd_topic("led"),
+                         protocol.encode("g2", run="r1", seq=1, id="g2-r1-1", action="blink", led=1), qos=1)
         assert wait_points(1)
         deadline = time.time() + 5  # the server saves within about a second
         while not state.exists() and time.time() < deadline:
