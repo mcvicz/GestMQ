@@ -42,6 +42,23 @@ NO_FRAME_REOPEN_S = 5  # this long without a frame: reopen the camera
 CAMERA_RETRY_S = 5
 
 
+ROTATIONS = {0: None, 90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
+
+
+def rotation(value: str) -> int:
+    """GESTMQ_ROTATE as a number; a wrong value is reported instead of ignored."""
+    if value.strip() not in {str(r) for r in ROTATIONS}:
+        raise SystemExit(f"GESTMQ_ROTATE={value}: use 0, 90, 180 or 270")
+    return int(value)
+
+
+def upright_mirror(frame: np.ndarray, rotate: int) -> np.ndarray:
+    """The camera image turned upright, then mirrored: MediaPipe handedness assumes a selfie view."""
+    if ROTATIONS[rotate] is not None:
+        frame = cv2.rotate(frame, ROTATIONS[rotate])
+    return cv2.flip(frame, 1)
+
+
 @dataclass(frozen=True)
 class DetectorSettings:
     # "auto", "picamera2" (CSI), a number for OpenCV (laptop) or a device path
@@ -50,6 +67,7 @@ class DetectorSettings:
     height: int
     camera_fps: int  # frames per second asked from the camera
     camera_fourcc: str  # OpenCV pixel format for USB cameras, e.g. MJPG; empty = the camera's default
+    rotate: int  # degrees clockwise (0, 90, 180, 270) for a camera mounted upside down or on its side
     model: Path
     min_score: float
     stable_frames: int
@@ -66,6 +84,7 @@ class DetectorSettings:
             height=int(env("HEIGHT", "480")),
             camera_fps=int(env("CAMERA_FPS", "30")),
             camera_fourcc=env("CAMERA_FOURCC", ""),
+            rotate=rotation(env("ROTATE", "0")),
             model=Path(env("MODEL", "models/gesture_recognizer.task")),
             min_score=float(env("MIN_SCORE", "0.55")),
             stable_frames=int(env("STABLE_FRAMES", "5")),
@@ -361,7 +380,7 @@ def main() -> int:
             last_frame_s = time.monotonic()
 
             mono_ns = time.monotonic_ns()
-            frame = cv2.flip(frame, 1)  # mirror image: MediaPipe handedness assumes a selfie view
+            frame = upright_mirror(frame, cfg.rotate)
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             # VIDEO mode needs strictly increasing timestamps
             ts_ms = max(last_ts_ms + 1, mono_ns // 1_000_000 - start_ms)

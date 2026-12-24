@@ -7,7 +7,7 @@ import pytest
 cv2 = pytest.importorskip("cv2")
 np = pytest.importorskip("numpy")
 
-from gestmq.detector import Camera  # noqa: E402
+from gestmq.detector import Camera, rotation, upright_mirror  # noqa: E402
 
 
 @pytest.fixture
@@ -43,3 +43,21 @@ def test_reads_frames_then_reports_the_end(clip):
 def test_missing_camera_raises():
     with pytest.raises(RuntimeError):
         Camera("/nonexistent/video.avi", 160, 120)
+
+
+@pytest.mark.parametrize("rotate, camera_sees", [
+    (0, [[1, 2, 3], [4, 5, 6]]),
+    (180, [[6, 5, 4], [3, 2, 1]]),
+    (90, [[3, 6], [2, 5], [1, 4]]),  # the camera lies on its side, 90 clockwise turns it upright
+    (270, [[4, 1], [5, 2], [6, 3]]),
+])
+def test_rotation_gives_the_same_mirror_image(rotate, camera_sees):
+    upright = np.array([[1, 2, 3], [4, 5, 6]], np.uint8)
+    seen = np.array(camera_sees, np.uint8)
+    assert upright_mirror(seen, rotate).tolist() == upright[:, ::-1].tolist()
+
+
+def test_wrong_rotation_is_reported():
+    assert rotation("180") == 180
+    with pytest.raises(SystemExit, match="GESTMQ_ROTATE=45"):
+        rotation("45")
