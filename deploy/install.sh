@@ -122,8 +122,12 @@ systemctl enable -q mosquitto gestmq.target gestmq-wifi-fallback.timer
 systemctl restart mosquitto
 systemctl restart gestmq-detector gestmq-mapper gestmq-lab gestmq-led gestmq-dashboard
 
-echo "== [6/6] Wi-Fi access point profile"
+echo "== [6/6] fan and Wi-Fi"
+bash "$APP/deploy/pi5-fan.sh"
 if command -v nmcli >/dev/null; then
+  install -m 0644 "$APP/deploy/network/wifi-powersave.conf" \
+    /etc/NetworkManager/conf.d/gestmq-wifi-powersave.conf
+  nmcli general reload conf  # reads the settings only, the current connection stays up
   bash "$APP/deploy/network/setup-ap.sh"
 else
   echo "NetworkManager not found, skipping the AP profile"
