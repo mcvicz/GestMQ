@@ -82,6 +82,7 @@ Gesty i liczby palców grup są w `/etc/gestmq/lab.json` (wzór: `deploy/lab.jso
 | `make record NAME=3_palce` | nagrywa prawdziwą dłoń z kamery do `lab/kit/probki/` |
 | `make instrukcja` | składa kartkę dla grup (`docs/lab/instrukcja.html`) do PDF |
 | `make slajdy` | składa slajdy (`docs/wyklad/project`) do PDF |
+| `make scenariusz` | składa tekst wykładu do wydruku (`docs/09-scenariusz-wykladu.md`) |
 | `make kit` | buduje zestaw lokalnie do `dist/kit` |
 | `make server-local` | cały system na laptopie, dostępny z sieci: plan B bez Pi i serwer do testów na maszynach wirtualnych z Windows |
 
@@ -92,12 +93,14 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 ## Dokumenty
 
 - [01 — koncepcja: sprzęt i architektura](docs/01-koncepcja-sprzet-i-architektura.pdf)
-- [02 — plan MVP: protokoły, checkpointy, harmonogram](docs/02-plan-mvp.pdf)
+- [02 — plan MVP: protokoły, checkpointy, harmonogram](docs/02-plan-mvp.pdf) (listopad 2026, stan przed realizacją)
 - [03 — kartka dla grup, krok po kroku](docs/03-instrukcja-laboratoryjna.pdf) (strony 1–2 do druku dwustronnego; jest też w zestawie jako `instrukcja.pdf`; źródło: `docs/lab/instrukcja.html`)
-- [04 — plan przeprowadzenia zajęć: przygotowania, przebieg, plan B](docs/04-plan-przeprowadzenia-zajec.pdf)
+- [04 — plan przeprowadzenia zajęć: przygotowania, dzień zajęć, demo krok po kroku, plan B](docs/04-plan-przeprowadzenia-zajec.md)
 - [05 — slajdy wykładu, wersja robocza](docs/05-wyklad-slajdy.pdf) (źródło: `docs/wyklad/project`)
 - [06 — próba w sali: co może nie zadziałać na komputerach i co wtedy](docs/06-proba-w-sali.md) (`sprawdz.bat`, `make sala`)
-- [07 — prowadzenie labu: pokaz, kroki grup, rozwiązania, typowe kłopoty](docs/07-prowadzenie-labu.md). Przebieg labu w dokumencie 04 jest starszy; obowiązuje ten.
+- [07 — prowadzenie labu: pokaz, kroki grup, rozwiązania, typowe kłopoty](docs/07-prowadzenie-labu.md)
+- [08 — protokół: wiadomości z przykładami, QoS, przebiegi, pomiary](docs/08-protokol.md)
+- [09 — scenariusz wykładu: tekst do każdego slajdu](docs/09-scenariusz-wykladu.md) (źródło: `docs/wyklad/scenariusz.py`)
 
 ## Struktura
 
@@ -125,7 +128,7 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 | Topic | Nadawca → odbiorca | QoS | Retain |
 | --- | --- | --- | --- |
 | `gestmq/detector/gesture` | detector (lub przycisk na dashboardzie) → mapper | 1 | nie |
-| `gestmq/detector/hand` | detector → grupy, serwer laba, dashboard: 21 punktów dłoni, ok. 15/s | 0 | nie |
+| `gestmq/detector/hand` | detector → grupy, serwer laba, dashboard: 21 punktów dłoni, do 15/s | 0 | nie |
 | `camera/view`, `camera/viewer` | detector → lab.html: mały obraz z kamery (JPEG, 8/s), tylko gdy strona o niego prosi; `GESTMQ_VIEW_HZ=0` wyłącza | 0 | nie |
 | `gestmq/<grupa>/claim` | grupa → serwer laba (Response Topic, Correlation Data) | 1 | nie |
 | `gestmq/<grupa>/pin` | grupa → serwer laba: PIN do sejfu albo sekwencja w wyścigu | 1 | nie |
@@ -140,7 +143,7 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 | `gestmq/detector/telemetry` | kamera, FPS, czas inferencji, temperatura CPU | 0 | nie |
 | `gestmq/mapper/telemetry` | czas komendy i czas od klatki do potwierdzenia | 0 | nie |
 
-Szczegóły: docstring w `gestmq/protocol.py` i dokument 02.
+Szczegóły i przykłady wiadomości: [docs/08-protokol.md](docs/08-protokol.md).
 
 ## Na laptopie, bez Raspberry Pi
 
@@ -167,7 +170,7 @@ macOS pyta o dostęp do kamery dla terminala. Naciskanie klawiszy wymaga uprawni
 - Kod ląduje w `/opt/gestmq`, usługi działają jako użytkownik systemowy `gestmq`.
 - Python: systemowy, venv z `--system-site-packages` (żeby `picamera2` z apt był widoczny). Paczki instaluje pip z `deploy/requirements-pi.txt`: wersje przypięte z `uv.lock` i sprawdzane hashami. Po zmianie zależności: `make requirements` (robi to też `make deploy`).
 - Wentylator Pi 5: `deploy/pi5-fan.sh` (uruchamia go `install.sh`) włącza go na stałe na pełne obroty, działa po restarcie Pi. Sterowanie automatyczne: usunąć dwie linie `fan_temp` z `/boot/firmware/config.txt`.
-- Punkty grup: `/var/lib/gestmq-lab/scores.json`. Zostają po restarcie usługi i Pi, zeruje je przycisk na `lab.html`.
+- Zaliczone zadania i czasy grup: `/var/lib/gestmq-lab/scores.json`. Zostają po restarcie usługi i Pi, zeruje je przycisk na `lab.html`.
 - Ustawienia: `/etc/gestmq/gestmq.env` (kamera, rozdzielczość, progi gestów). Kolejne deploye nie nadpisują tego pliku. Po zmianie: `sudo systemctl restart gestmq.target`.
 - Sieć `GestMQ`: profil NetworkManagera `gestmq-ap` (2,4 GHz, WPA2, Pi = 10.42.0.1 z DHCP). Ręczne włączenie: `sudo nmcli connection up gestmq-ap` (zrywa sesję SSH przez Wi-Fi).
 
@@ -178,7 +181,7 @@ macOS pyta o dostęp do kamery dla terminala. Naciskanie klawiszy wymaga uprawni
 | `gestmq.target` | cały stos, włączany przy starcie systemu |
 | `gestmq-detector.service` | kamera i rozpoznawanie gestów, restart 2 s po awarii |
 | `gestmq-mapper.service` | gest na komendę, potwierdzenia, opóźnienia |
-| `gestmq-lab.service` | serwer laba: zgłoszenia grup, punkty |
+| `gestmq-lab.service` | serwer laba: zgłoszenia grup, sejf, wyścig |
 | `gestmq-led.service` | diody grup na GPIO |
 | `gestmq-dashboard.service` | strona na porcie 8080, także zestaw dla studentów (`/kit/`) |
 | `mosquitto.service` | broker: 1883 (MQTT), 9001 (WebSocket), konfiguracja w `/etc/mosquitto/conf.d/gestmq.conf` |

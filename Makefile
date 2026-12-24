@@ -13,7 +13,7 @@ AP_PASSWORD ?= gestmq-demo
 MODEL_URL = https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task
 MOSQUITTO ?= $(shell command -v mosquitto || echo /opt/homebrew/opt/mosquitto/sbin/mosquitto)
 
-.PHONY: setup test model requirements server-local dev-broker dev-detector dev-mapper dev-laptop \
+.PHONY: setup test scenariusz model requirements server-local dev-broker dev-detector dev-mapper dev-laptop \
         dev-dashboard dev-lab dev-led fake watch kit group groups replay record \
         deploy laptop dashboard lab kamera ap status logs sala sala-clear \
         instrukcja slajdy pokaz pokaz-test pokaz-przyklad pokaz-start
@@ -115,6 +115,10 @@ instrukcja:
 # the lecture slides as a PDF, for a laptop without internet
 slajdy:
 	python3 docs/wyklad/slajdy_pdf.py "$(CHROME)" docs/05-wyklad-slajdy.pdf
+
+# what is said at every slide, to print for the speakers
+scenariusz:
+	python3 docs/wyklad/scenariusz.py --md docs/09-scenariusz-wykladu.md
 
 # play a recorded hand into the stream: make replay NAME=3_palce
 NAME ?= Victory
