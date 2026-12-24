@@ -34,13 +34,13 @@ Ta sama karta SD działa w obu. Po przełożeniu karty do drugiej płytki wystar
 | Kamera CSI | picamera2; moduł od Pi 4 wymaga taśmy 22 na 15 pinów | `rpicam-vid` (picamera2 jest tylko dla systemowego Pythona) |
 | Kamera USB | OpenCV, bez konfiguracji | OpenCV, bez konfiguracji |
 | `GESTMQ_CAMERA_FPS` | 30 | 15 |
-| Zmierzone | do uzupełnienia | 94 ms na klatkę ze śledzoną dłonią (ok. 10 kl/s), 217 ms bez dłoni |
+| Zmierzone rozpoznawanie | 28 ms na klatkę ze śledzoną dłonią, 32 ms bez dłoni (zdjęcia 640×480 w pętli) | 94 ms ze śledzoną dłonią (ok. 10 kl/s), 217 ms bez dłoni |
 
-Kamera USB: dowolna kamera UVC (np. Logitech C270). Gdy daje mniej niż 30 klatek/s, w `/etc/gestmq/gestmq.env` ustaw `GESTMQ_CAMERA_FOURCC=MJPG`. Sprawdzenie kamer: `rpicam-hello --list-cameras` (CSI) i `ls /dev/v4l/by-id/` (USB).
+Kamera USB: dowolna kamera UVC (np. Logitech C270). Gdy daje mniej niż 30 klatek/s, w `/etc/gestmq/gestmq.env` ustaw `GESTMQ_CAMERA_FOURCC=MJPG`. Sprawdzenie kamer: `rpicam-hello --list-cameras` (CSI) i `ls /dev/v4l/by-id/` (USB). Kamera zamontowana do góry nogami albo na boku: `GESTMQ_ROTATE=180` (także 90 i 270). Na Pi 5 o liczbie klatek decyduje kamera: w naszej próbie z kamerą USB 320×240 było to 8–10 kl/s, mimo że samo rozpoznawanie nadąża za 30.
 
 W sali, bez domowego Wi-Fi: 45 s po starcie Pi włącza własną sieć **GestMQ** (hasło `gestmq-demo`, zmiana: `make ap AP_PASSWORD=...`). Laptop łączy się do niej, dashboard jest pod http://10.42.0.1:8080, a klient laptopa: `make laptop BROKER=10.42.0.1`.
 
-Sprawdzone na prawdziwym Raspberry Pi 4 (2 GB, Raspberry Pi OS Trixie, kamera v1 OV5647) i w kontenerze Debian Trixie arm64 dla wariantu Pi 5. Na prawdziwym Pi 5 jeszcze nie.
+Sprawdzone na Raspberry Pi 4 (2 GB, kamera v1 OV5647) i na Raspberry Pi 5 (4 GB, kamera USB, moduł 8 diod), oba z Raspberry Pi OS Trixie. Na Pi 5 nie sprawdziliśmy jeszcze kamery CSI ani własnej sieci Wi-Fi `GestMQ`.
 
 ## Laboratorium dla studentów
 
@@ -152,6 +152,8 @@ macOS pyta o dostęp do kamery dla terminala. Naciskanie klawiszy wymaga uprawni
 
 - Kod ląduje w `/opt/gestmq`, usługi działają jako użytkownik systemowy `gestmq`.
 - Python: systemowy, venv z `--system-site-packages` (żeby `picamera2` z apt był widoczny). Paczki instaluje pip z `deploy/requirements-pi.txt`: wersje przypięte z `uv.lock` i sprawdzane hashami. Po zmianie zależności: `make requirements` (robi to też `make deploy`).
+- Wentylator Pi 5: `deploy/pi5-fan.sh` (uruchamia go `install.sh`) włącza go na stałe na pełne obroty, działa po restarcie Pi. Sterowanie automatyczne: usunąć dwie linie `fan_temp` z `/boot/firmware/config.txt`.
+- Punkty grup: `/var/lib/gestmq-lab/scores.json`. Zostają po restarcie usługi i Pi, zeruje je przycisk na `lab.html`.
 - Ustawienia: `/etc/gestmq/gestmq.env` (kamera, rozdzielczość, progi gestów). Kolejne deploye nie nadpisują tego pliku. Po zmianie: `sudo systemctl restart gestmq.target`.
 - Sieć `GestMQ`: profil NetworkManagera `gestmq-ap` (2,4 GHz, WPA2, Pi = 10.42.0.1 z DHCP). Ręczne włączenie: `sudo nmcli connection up gestmq-ap` (zrywa sesję SSH przez Wi-Fi).
 

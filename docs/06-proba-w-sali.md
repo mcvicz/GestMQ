@@ -9,10 +9,11 @@ Komputery sprawdza teraz jeden plik z zestawu, **`sprawdz.bat`**. Kontroluje Pyt
 ## Przed wizytą (u siebie)
 
 - [ ] Pi działa stabilnie na tym sprzęcie, który będzie na zajęciach. Jeśli przechodzimy na Pi 5, robimy to **przed** wizytą.
-- [ ] Zasilacz Pi wpięty prosto do gniazdka, bez listw i przedłużaczy niewiadomej jakości. 11.12 listwa z zanikami prądu uszkodziła system na karcie. Pi wyłączamy przez `sudo poweroff`, nigdy wyciągnięciem wtyczki.
+- [ ] Zasilacz Pi wpięty prosto do gniazdka, bez listw i przedłużaczy niewiadomej jakości. 11.12 system na karcie się uszkodził; podejrzewamy listwę z zanikami prądu, ale tego nie potwierdziliśmy. Pi wyłączamy przez `sudo poweroff`, nigdy wyciągnięciem wtyczki.
 - [ ] Kamera USB od prowadzącego i moduł LED (BTE18-09A) podłączone i sprawdzone na Pi.
+- [ ] Kamera sprawdzona z odległości, z której będą pokazywane gesty: każdy gest z zadań, też kciuk w górę i w dół. W próbie 24.12 z kamerą USB 320×240, ustawioną pod lampy, kciuki nie były rozpoznawane. Powtórzyć z dobrym światłem, a na zapas mieć drugą kamerę.
 - [ ] Po udanej próbie: klon karty SD na drugą kartę (`sudo dd if=/dev/rdiskN of=gestmq.img bs=4m`, potem zapis na zapasową kartę).
-- [ ] Slajdy offline: `docs/05-wyklad-slajdy.pdf` na laptopie. Laptop połączony z Wi-Fi GestMQ nie ma internetu, więc slajdy z claude.ai się nie otworzą. Strzałki działają w podglądzie PDF, więc gest kciuka też.
+- [ ] Slajdy offline: `docs/05-wyklad-slajdy.pdf` na laptopie. Laptop połączony z Wi-Fi GestMQ nie ma internetu, więc slajdy z przeglądarki się nie otworzą. Strzałki działają w podglądzie PDF, więc gest kciuka też.
 - [ ] Na pendrivie `gestlab-windows.zip` (`make kit`, plik w `dist/kit/`) na wypadek, gdyby nie dało się pobrać zestawu z Pi.
 - [ ] Laptop: wyłączone VPN-y; terminal ma uprawnienie Dostępność (gesty naciskają klawisze); usypianie wyłączone (`caffeinate -d`); tryb Nie przeszkadzać.
 
@@ -35,7 +36,7 @@ Komputery sprawdza teraz jeden plik z zestawu, **`sprawdz.bat`**. Kontroluje Pyt
 6. Na każdym komputerze `test.bat` i `uruchom.bat`: kafelek grupy na lab.html ma być online. Z laptopa `make groups BROKER=10.42.0.1` symuluje cztery grupy naraz z rozwiązaniem wzorcowym, przed kamerą wszystkie zbierają punkty.
 7. Restart jednego komputera: czy folder `gestlab` przetrwał.
 8. Projektor: lab.html czytelny z ostatniego rzędu, slajdy z PDF, kciuk przełącza slajd.
-9. Kamera w docelowym miejscu, 1–2 m od osoby, światło z przodu. Dashboard pokazuje co najmniej 10 klatek na sekundę.
+9. Kamera w docelowym miejscu, 1–2 m od osoby, ustawiona poziomo, na wysokości dłoni. Światło z przodu, w kadrze żadnych lamp ani okna: pod światło dłoń robi się ciemna i detektor jej nie widzi. Kamera zamontowana do góry nogami albo na boku: `GESTMQ_ROTATE` w `/etc/gestmq/gestmq.env`. Dashboard pokazuje co najmniej 10 klatek na sekundę.
 10. Zdjęcia: gniazdka, stół przy projektorze, numer sali, kartka z adresem Pi.
 
 ## Co może się wysypać i co wtedy
@@ -52,8 +53,10 @@ Komputery sprawdza teraz jeden plik z zestawu, **`sprawdz.bat`**. Kontroluje Pyt
 | Komputery czyszczą się po restarcie | folder `gestlab` znika | Zestawy pobieramy w dniu zajęć. |
 | Proxy w systemie | `sprawdz.bat`: proxy UWAGA | MQTT działa mimo proxy. Strona zestawu: wyjątek dla adresu Pi albo pendrive. |
 | Literówka albo złe wcięcie w `main.py` | `uruchom.bat` pokazuje po polsku linię i przyczynę (Tab zamiast spacji, brak dwukropka, kodowanie pliku) | Poprawić, zapisać, uruchomić jeszcze raz. |
+| Pi zrestartowało się w trakcie zajęć | usługi na chwilę offline | Poczekać: usługi wracają po około pół minuty, Wi-Fi GestMQ po minucie lub dwóch. Punkty grup są zapisane na karcie i wracają same. Zeruje je tylko przycisk na lab.html. |
 | Pi nie startuje | brak Wi-Fi GestMQ, zielona dioda nie miga | Zapasowa karta SD. Jeśli dalej nic: laptop jako serwer (`make server-local`, kamera laptopa), laptop kablem do sieci sali, grupy wpisują adres laptopa w SERVER. |
+| Kamera działa, ale nie widzi dłoni | na dashboardzie są klatki, a szkielet dłoni znika albo miga | Usunąć lampy i okno z kadru, doświetlić dłoń z przodu, podejść bliżej. |
 | Kamera nie daje obrazu | dashboard bez klatek | Ponowne podłączenie kamery, restart `gestmq-detector`. W ostateczności nagrane dłonie (`make replay NAME=...`), a zadania 2 i 3 grupy sprawdzają w `test.bat`. |
 | Za wolno na Pi 4 | mniej niż 10 klatek na sekundę | Mniejsza rozdzielczość kamery albo Pi 5. |
-| Laptop bez internetu | slajdy z claude.ai się nie ładują | Slajdy z PDF. |
+| Laptop bez internetu | slajdy w przeglądarce się nie ładują | Slajdy z PDF. |
 | Listwa zasilająca | Pi się restartuje, potem nie startuje | Zasilacz prosto do gniazdka, zapasowa karta. |
