@@ -120,6 +120,12 @@ install -m 0755 "$APP/deploy/network/wifi-fallback.sh" /usr/local/sbin/gestmq-wi
 systemctl daemon-reload
 systemctl enable -q mosquitto gestmq.target gestmq-wifi-fallback.timer
 systemctl restart mosquitto
+# USB camera driver: drop damaged frames (applies now if no camera is in use, else after a restart)
+install -m 0644 "$APP/deploy/usb-camera.conf" /etc/modprobe.d/gestmq-usb-camera.conf
+if [[ "$(cat /sys/module/uvcvideo/parameters/nodrop 2>/dev/null)" == 1 ]]; then
+  systemctl stop gestmq-detector
+  modprobe -r uvcvideo 2>/dev/null && modprobe uvcvideo && sleep 2 || echo "uvcvideo is busy: restart the Pi to apply usb-camera.conf"
+fi
 systemctl restart gestmq-detector gestmq-mapper gestmq-lab gestmq-led gestmq-dashboard
 
 echo "== [6/6] fan and Wi-Fi"
