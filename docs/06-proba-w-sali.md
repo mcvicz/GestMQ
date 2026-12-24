@@ -11,7 +11,7 @@ Komputery sprawdza teraz jeden plik z zestawu, **`sprawdz.bat`**. Kontroluje Pyt
 - [ ] Pi działa stabilnie na tym sprzęcie, który będzie na zajęciach. Jeśli przechodzimy na Pi 5, robimy to **przed** wizytą.
 - [ ] Zasilacz Pi wpięty prosto do gniazdka, bez listw i przedłużaczy niewiadomej jakości. 11.12 system na karcie się uszkodził; podejrzewamy listwę z zanikami prądu, ale tego nie potwierdziliśmy. Pi wyłączamy przez `sudo poweroff`, nigdy wyciągnięciem wtyczki.
 - [ ] Kamera USB od prowadzącego i moduł LED (BTE18-09A) podłączone i sprawdzone na Pi.
-- [ ] Kamera sprawdzona z odległości, z której będą pokazywane gesty: każdy gest z zadań, też kciuk w górę i w dół. W próbie 24.12 z kamerą USB 320×240, ustawioną pod lampy, kciuki nie były rozpoznawane. Powtórzyć z dobrym światłem, a na zapas mieć drugą kamerę.
+- [ ] Kamera sprawdzona z odległości, z której będą pokazywane gesty: każdy gest z zadań, też kciuk w górę i w dół. W próbie 24.12 z kamerą USB 320×240 wszystkie gesty przeszły, ale w słabym świetle (8 klatek/s) wolno i nie za każdym razem. Potrzebne światło z przodu; na zapas dobrze mieć drugą kamerę. Do tego jedna pełna runda sejfu.
 - [ ] Po udanej próbie: klon karty SD na drugą kartę (`sudo dd if=/dev/rdiskN of=gestmq.img bs=4m`, potem zapis na zapasową kartę).
 - [ ] Slajdy offline: `docs/05-wyklad-slajdy.pdf` na laptopie. Laptop połączony z Wi-Fi GestMQ nie ma internetu, więc slajdy z przeglądarki się nie otworzą. Strzałki działają w podglądzie PDF, więc gest kciuka też.
 - [ ] Na pendrivie `gestlab-windows.zip` (`make kit`, plik w `dist/kit/`) na wypadek, gdyby nie dało się pobrać zestawu z Pi.
@@ -56,7 +56,7 @@ Komputery sprawdza teraz jeden plik z zestawu, **`sprawdz.bat`**. Kontroluje Pyt
 | Pi zrestartowało się w trakcie zajęć | usługi na chwilę offline | Poczekać: usługi wracają po około pół minuty, Wi-Fi GestMQ po minucie lub dwóch. Punkty grup są zapisane na karcie i wracają same. Zeruje je tylko przycisk na lab.html. |
 | Pi nie startuje | brak Wi-Fi GestMQ, zielona dioda nie miga | Zapasowa karta SD. Jeśli dalej nic: laptop jako serwer (`make server-local`, kamera laptopa), laptop kablem do sieci sali, grupy wpisują adres laptopa w SERVER. |
 | Kamera działa, ale nie widzi dłoni | lab.html pisze „Kamera działa, ale nie widzi dłoni” albo szkielet dłoni miga | Usunąć lampy i okno z kadru, doświetlić dłoń z przodu, podejść bliżej. |
-| Kamera nie daje obrazu | lab.html pisze „brak kamery” albo „brak klatek” | Ponowne podłączenie kamery, restart `gestmq-detector`. W ostateczności nagrane dłonie (`make replay NAME=...`), a zadania 2 i 3 grupy sprawdzają w `test.bat`. |
+| Kamera nie daje obrazu | lab.html pisze „brak kamery” albo „brak klatek” | Ponowne podłączenie kamery, restart `gestmq-detector`. W ostateczności nagrane dłonie (`make replay NAME=...`), a do sejfu Narzędzia → PIN; swój kod grupy sprawdzają w `test.bat`. |
 | Za wolno na Pi 4 | mniej niż 10 klatek na sekundę | Mniejsza rozdzielczość kamery albo Pi 5. |
 | Laptop bez internetu | slajdy w przeglądarce się nie ładują | Slajdy z PDF. |
 | Listwa zasilająca | Pi się restartuje, potem nie startuje | Zasilacz prosto do gniazdka, zapasowa karta. |

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>GestMQ: kartka dla grupy</title>
+<link rel="stylesheet" href="../../dashboard/fonts/fonts.css">
+<!-- Handout for the groups. Pages 1-2 are one sheet, printed on both sides; 3-4 are for reading later.
+     Built with `make instrukcja` into lab/kit/instrukcja.pdf and docs/03-instrukcja-laboratoryjna.pdf. -->
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --ink: #1b1e25; --muted: #5c6371; --line: #d9dce3; --soft: #f3f5f9; --accent: #2563eb; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 400 10.6pt/1.42 Inter, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet { width: 210mm; height: 297mm; padding: 11mm 13mm 9mm; overflow: hidden; display: flex; flex-direction: column; gap: 3.6mm; page-break-after: always; }
+  .sheet:last-child { page-break-after: auto; }
+  h1 { font: 700 19pt/1.1 Inter, sans-serif; letter-spacing: -.02em; }
+  h2 { font: 700 12.5pt/1.2 Inter, sans-serif; letter-spacing: -.01em; }
+  h3 { font: 650 10.8pt/1.3 Inter, sans-serif; }
+  header { display: flex; justify-content: space-between; align-items: end; gap: 6mm; }
+  header p { color: var(--muted); font-size: 9.6pt; }
+  code { font: 500 9.4pt/1.35 "JetBrains Mono", monospace; background: var(--soft); border-radius: 1mm; padding: .2mm 1mm; white-space: nowrap; }
+  pre { font: 500 9.2pt/1.5 "JetBrains Mono", monospace; background: var(--soft); border-radius: 1.6mm; padding: 1.8mm 2.6mm; white-space: pre; }
+  code, pre { font-variant-ligatures: none; }  /* "==" has to look like two characters; after the font shorthands */
+  pre u { text-decoration: none; background: #fff3bf; border-radius: .8mm; padding: 0 .8mm; }
+  .loop { display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 2.4mm; align-items: stretch; }
+  .loop > b { align-self: center; padding-right: 1mm; }
+  .loop > div { border: .35mm solid var(--line); border-radius: 1.8mm; padding: 1.5mm 2.4mm; font-size: 9.6pt; line-height: 1.32; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 1.15mm 2mm; border-bottom: .25mm solid var(--line); font-size: 9.7pt; line-height: 1.35; }
+  th { font-weight: 650; color: var(--muted); font-size: 9pt; }
+  .task { display: grid; grid-template-columns: 24mm 1fr; border: .35mm solid var(--line); border-radius: 2.2mm; overflow: hidden; }
+  .task > .n { background: var(--accent); color: #fff; padding: 2.4mm; }
+  .task > .n b { display: block; font: 700 21pt/1 Inter, sans-serif; }
+  .task > .n span { display: block; margin-top: 1.2mm; font: 500 8.8pt/1.3 Inter, sans-serif; }
+  .task > .c { padding: 2.2mm 3mm 2.4mm; display: grid; gap: 1.3mm; }
+  ol { padding-left: 5mm; display: grid; gap: .7mm; }
+  ul { padding-left: 4.5mm; display: grid; gap: .8mm; }
+  .good { color: #14723a; font-weight: 600; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .hand { display: grid; grid-template-columns: 74mm 1fr; gap: 6mm; align-items: center; }
+  .hand div.pic { height: 80mm; overflow: hidden; }
+  .hand img { width: 74mm; margin-top: -5mm; margin-left: -2mm; }
+  .muted { color: var(--muted); }
+  footer { margin-top: auto; color: var(--muted); font-size: 8.6pt; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<section class="sheet">
+  <header>
+    <div><h1>GestMQ: krok po kroku</h1><p>Piszecie w jednym pliku, <b>main.py</b>, i tylko między liniami TODO.</p></div>
+    <p>Jedna kartka na grupę</p>
+  </header>
+
+  <table>
+    <tr><th>Grupa</th><th>g1</th><th>g2</th><th>g3</th><th>g4</th></tr>
+    <tr><td>Wasz gest (zadanie 2)</td><td><code>Thumb_Up</code></td><td><code>Thumb_Down</code></td><td><code>Victory</code></td><td><code>Pointing_Up</code></td></tr>
+    <tr><td>Wasza liczba palców (zadanie 3)</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+  </table>
+
+  <div class="loop"><b>Po każdej<br>zmianie:</b>
+    <div><b>1. Ctrl+S</b><br>zapis pliku main.py</div>
+    <div><b>2. test.bat</b><br>pisze DOBRZE albo co poprawić</div>
+    <div><b>3. uruchom.bat</b><br>łączy z serwerem; najpierw zamknijcie stare okno</div></div>
+
+  <div class="task"><div class="n"><b>1</b><span>Diody<br>1 pkt</span></div><div class="c">
+    <ol><li>Folder <b>gestlab</b> na pulpicie → prawy przycisk na <b>main.py</b> → Otwórz za pomocą → Notatnik.</li>
+      <li>TODO 0: zmieńcie podpis w cudzysłowach. TODO 1: wpiszcie topic i polecenie zamiast <code>___</code>.</li>
+      <li>Ctrl+S, test.bat, uruchom.bat.</li></ol>
+    <pre>lab.publish("<u>___</u>", {"action": "<u>___</u>", "led": lab.led})</pre>
+    <p class="good">Udało się: wasze dwie diody na płytce mrugają, a kafelek na projektorze pokazuje wasz podpis.</p></div></div>
+
+  <div class="task"><div class="n"><b>2</b><span>Gest<br>2 pkt</span></div><div class="c">
+    <ol><li>TODO 2: wpiszcie nazwę waszego gestu z tabeli powyżej, z wielką literą i podkreślnikiem.</li>
+      <li>Ctrl+S, test.bat, uruchom.bat. Poproście o wasz gest przed kamerą.</li></ol>
+    <pre>return hand.gesture == "<u>___</u>"</pre>
+    <p class="good">Udało się: w oknie jest „[OK] zadanie 2” i mruga wasza pierwsza dioda.</p></div></div>
+
+  <div class="task"><div class="n"><b>3</b><span>Palce<br>3 pkt</span></div><div class="c">
+    <ol><li>Uruchomcie <b>przyklad.bat</b> i porównajcie „czubek” ze „staw”, gdy palec się prostuje i zgina.</li>
+      <li>TODO 3: który punkt to czubek, a który staw? <code>tip</code> czy <code>pip</code>? O ile rośnie licznik?</li>
+      <li>Ctrl+S, test.bat, uruchom.bat. Poproście o waszą liczbę palców, kciuk schowany.</li></ol>
+    <pre>if hand.distance(0, <u>___</u>) &gt; hand.distance(0, <u>___</u>):
+    licznik = licznik + <u>___</u></pre>
+    <p class="good">Udało się: „[OK] zadanie 3” i mruga wasza druga dioda.</p></div></div>
+
+  <div class="task"><div class="n"><b>4</b><span>Sejf<br>4 pkt</span></div><div class="c">
+    <ol><li>TODO 4: ile cyfr ma PIN, na jaki topic go wysłać, co wysłać i z jakim QoS?</li>
+      <li>Ctrl+S, test.bat, uruchom.bat. Ktoś pokaże PIN palcami, wasz program sam go odczyta i wyśle.</li></ol>
+    <pre>if len(cyfry) == <u>___</u>:
+    lab.publish("gestmq/<u>___</u>/pin", {"pin": <u>___</u>}, qos=<u>___</u>)</pre>
+    <p class="good">Udało się: „sejf otwarty!” i obie wasze diody długo mrugają. Każdy następny sejf to +1 pkt.</p></div></div>
+
+  <footer><span>Bonus dla szybkich (2 pkt): kciuk, na końcu main.py</span><span>1 / 4</span></footer>
+</section>
+
+<section class="sheet">
+  <header><div><h1>Ściąga</h1><p>Druga strona kartki: dłoń, zapis w Pythonie i co zrobić, gdy coś nie działa.</p></div></header>
+
+  <div class="hand">
+    <div class="pic"><img src="../../lab/kit/dlon.png" alt="Dłoń z numerami punktów"></div>
+    <div style="display:grid; gap:2.4mm">
+      <h2>Dłoń to 21 punktów</h2>
+      <p>Punkt <b>0</b> to nadgarstek. Każdy palec ma cztery punkty, od nasady do czubka:</p>
+      <table>
+        <tr><th>w kodzie</th><th>co to jest</th><th>palec wskazujący</th></tr>
+        <tr><td><code>mcp</code></td><td>nasada palca</td><td>5</td></tr>
+        <tr><td><code>pip</code></td><td>staw, na którym palec się zgina</td><td>6</td></tr>
+        <tr><td><code>dip</code></td><td>staw bliżej czubka</td><td>7</td></tr>
+        <tr><td><code>tip</code></td><td>czubek</td><td>8</td></tr>
+      </table>
+      <p><code>hand.distance(0, tip)</code> to odległość nadgarstka od czubka, w pikselach.</p>
+    </div>
+  </div>
+
+  <h2>Jak to się zapisuje</h2>
+  <table>
+    <tr><th style="width:52mm">Zapis</th><th>Znaczenie</th></tr>
+    <tr><td><code>"Victory"</code></td><td>Tekst zawsze w cudzysłowie. Wielkie litery się liczą: <code>"victory"</code> to coś innego.</td></tr>
+    <tr><td><code>licznik = 0</code></td><td>Jeden znak równości: zapamiętaj wartość pod nazwą.</td></tr>
+    <tr><td><code>licznik == 4</code></td><td>Dwa znaki równości: czy są równe? Wynik to <code>True</code> (tak) albo <code>False</code> (nie).</td></tr>
+    <tr><td><code>if warunek:</code></td><td>Linie poniżej, wcięte o 4 spacje, wykonają się tylko wtedy, gdy warunek jest prawdziwy.</td></tr>
+    <tr><td><code>for palec in (…):</code></td><td>Powtórz wcięte linie dla każdego palca po kolei.</td></tr>
+    <tr><td><code>return wynik</code></td><td>Funkcja oddaje wynik i kończy pracę.</td></tr>
+    <tr><td><code># tekst</code></td><td>Komentarz dla człowieka. Python go pomija.</td></tr>
+  </table>
+
+  <h2>Gdy coś nie działa</h2>
+  <table>
+    <tr><th style="width:66mm">Co widzicie</th><th>Co zrobić</th></tr>
+    <tr><td>puste miejsce ___ w linii 42</td><td>Notatnik pokazuje numer linii na dole okna. Znajdźcie ją i wpiszcie brakującą część.</td></tr>
+    <tr><td>BŁĄD w pliku main.py, linia …</td><td>Najczęściej brakuje cudzysłowu, dwukropka na końcu <code>if</code> albo wcięcie jest za krótkie. Ctrl+Z cofa zmiany.</td></tr>
+    <tr><td>Python nie zna nazwy Victory</td><td>Tekst musi być w cudzysłowie: <code>"Victory"</code>.</td></tr>
+    <tr><td>Nic się nie zmieniło po poprawce</td><td>Zapiszcie plik (Ctrl+S), zamknijcie okno programu i uruchomcie go jeszcze raz.</td></tr>
+    <tr><td>Nie mogę połączyć się z …</td><td>Porównajcie <code>SERVER</code> w main.py z adresem na projektorze.</td></tr>
+    <tr><td>Serwer nie odpowiedział na wiadomość</td><td>W topicu jest literówka. Porównajcie go znak po znaku.</td></tr>
+    <tr><td>Windows ostrzega przed plikiem .bat</td><td>„Więcej informacji”, potem „Uruchom mimo to”.</td></tr>
+    <tr><td>„brak dłoni” w ostatniej linii</td><td>Dłoń musi być w ramce na małym obrazie z kamery (projektor).</td></tr>
+  </table>
+  <footer><span>Nie idzie? Podnieście rękę. Złe zgłoszenie nie odejmuje punktów.</span><span>2 / 4</span></footer>
+</section>
+
+<section class="sheet">
+  <header><div><h1>Co się dzieje w sieci</h1><p>Do przeczytania później albo dla grup, które skończyły.</p></div></header>
+  <p>Wasz program nie łączy się ani z kamerą, ani z diodami. Rozmawia tylko z <b>brokerem MQTT</b> na Raspberry Pi. Broker rozsyła każdą wiadomość do wszystkich, którzy zasubskrybowali jej topic. Dlatego jedno wasze polecenie w zadaniu 1 dostają naraz dwa programy: sterownik diod, który nimi mruga, i serwer, który przyznaje punkt.</p>
+  <table>
+    <tr><th style="width:54mm">Topic</th><th style="width:26mm">QoS</th><th>Kto do kogo i po co</th></tr>
+    <tr><td><code>gestmq/detector/hand</code></td><td>0</td><td>Kamera do wszystkich: 21 punktów dłoni z każdej klatki. Zgubioną klatkę zastąpi następna, więc bez potwierdzeń.</td></tr>
+    <tr><td><code>gestmq/led/cmd</code></td><td>0 lub 1</td><td>Wy albo serwer do diod: polecenie, np. <code>blink</code> (zadanie 1).</td></tr>
+    <tr><td><code>gestmq/g1/claim</code></td><td>1</td><td>Wy do serwera: „w klatce 1234 jest nasz gest” (zadania 2 i 3). Serwer sprawdza swoją kopię tej klatki.</td></tr>
+    <tr><td><code>gestmq/g1/pin</code></td><td>1</td><td>Wy do serwera: PIN do sejfu (zadanie 4). Nie może zginąć, więc z potwierdzeniem.</td></tr>
+    <tr><td><code>gestmq/g1/result</code></td><td>1</td><td>Serwer do was: OK i punkty albo powód, dlaczego nie.</td></tr>
+    <tr><td><code>gestmq/g1/status</code></td><td>1, retained</td><td><code>online</code> wysyła wasz program. <code>offline</code> po zniknięciu programu wysyła za was broker (Last Will).</td></tr>
+    <tr><td><code>gestmq/lab/scores</code></td><td>1, retained</td><td>Punkty na projektorze. Retained: broker pamięta ostatnią wiadomość dla każdego, kto dołączy później.</td></tr>
+  </table>
+
+  <h2>Skąd program wie, że to już cyfra</h2>
+  <p>W zadaniu 4 ta sama liczba palców musi się utrzymać przez 0,8 sekundy. Przejście z trzech palców na jeden trwa krócej, więc „dwa” po drodze się nie liczy. Serwer czyta cyfry tak samo z tych samych klatek i porównuje swój PIN z waszym.</p>
+
+  <h2>Doświadczenia dla szybkich</h2>
+  <ul>
+    <li><b>Podsłuch.</b> Uruchomcie <b>podglad.bat</b> i wpiszcie topic <code>gestmq/+/pin</code>, potem <code>gestmq/lab/#</code>. Co znaczą <code>+</code> i <code>#</code>? Czy widzicie PIN-y innych grup? Co to mówi o sieci bez haseł i szyfrowania?</li>
+    <li><b>Last Will.</b> Zatrzymajcie program raz przez Ctrl+C, a raz krzyżykiem. Kiedy kafelek pokazuje „niepołączona” i kto za każdym razem wysłał tę wiadomość?</li>
+    <li><b>Diody.</b> W TODO 1 wpiszcie <code>on</code> zamiast <code>blink</code>. Co się stanie z diodami i co je potem zgasi?</li>
+    <li><b>QoS.</b> W TODO 4 ustawcie <code>qos=0</code> i zobaczcie odpowiedź serwera. Skąd serwer wie, z jakim QoS przyszła wiadomość?</li>
+  </ul>
+  <footer><span></span><span>3 / 4</span></footer>
+</section>
+
+<section class="sheet">
+  <header><div><h1>Pytania na koniec</h1><p>Omawiamy je razem. Odpowiedzi widać w oknie programu i na projektorze.</p></div></header>
+  <ol style="gap:2.2mm">
+    <li>Dlaczego punkty dłoni idą z QoS 0, a PIN z QoS 1? Co by się stało przy odwrotnym wyborze?</li>
+    <li>QoS 1 może dostarczyć tę samą wiadomość dwa razy. Jak serwer unika podwójnych punktów?</li>
+    <li>Kto wysłał <code>offline</code>, gdy okno programu zostało zamknięte krzyżykiem? Po jakim czasie?</li>
+    <li>Dlaczego <code>status</code> grupy jest wiadomością retained? Co zobaczyłby projektor włączony później, gdyby nie był?</li>
+    <li>Dlaczego jedno polecenie do diod dało też punkt, chociaż nie wysyłaliście niczego do serwera?</li>
+    <li>Jakie zalety i jakie wady ma układ, w którym wszystko przechodzi przez jednego brokera?</li>
+  </ol>
+  <h2>Co jest w folderze gestlab</h2>
+  <table>
+    <tr><th style="width:44mm">Plik</th><th>Do czego</th></tr>
+    <tr><td><b>main.py</b></td><td>Wasz program. Jedyny plik, w którym coś piszecie.</td></tr>
+    <tr><td><b>test.bat</b></td><td>Sprawdza main.py bez kamery i sieci, na nagranych dłoniach.</td></tr>
+    <tr><td><b>uruchom.bat</b></td><td>Uruchamia main.py i łączy go z serwerem. Zatrzymanie: Ctrl+C.</td></tr>
+    <tr><td><b>przyklad.bat</b></td><td>Pokazuje na żywo odległości dla palca wskazującego (zadanie 3). przyklad_test.bat robi to na nagraniach.</td></tr>
+    <tr><td><b>podglad.bat</b></td><td>Podsłuch wiadomości na brokerze.</td></tr>
+    <tr><td><b>sprawdz.bat</b></td><td>Sprawdza komputer i połączenie. Uruchomcie go, gdy prowadzący poprosi.</td></tr>
+    <tr><td>dlon.png, CZYTAJ.txt</td><td>Rysunek dłoni z numerami punktów i skrót tej instrukcji.</td></tr>
+    <tr><td>gestlab.py, hand.py, paho, probki, python</td><td>Biblioteki, nagrane dłonie i Python. Tu niczego nie zmieniacie, ale możecie czytać.</td></tr>
+  </table>
+  <footer><span></span><span>4 / 4</span></footer>
+</section>
+</body>
+</html>

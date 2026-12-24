@@ -56,15 +56,19 @@ projektor ─HDMI─ laptop: lab.html, slajdy, klient demo
 
 Przebieg dla grupy:
 1. Na pulpicie komputera jest folder `gestlab` z zestawem grupy. Przygotowanie stanowiska to jedna komenda PowerShell ze strony `http://<adres Pi>:8080/kit/` (osobna dla każdej grupy). Zestaw ma już wpisany adres serwera (ten, z którego go pobrano) i numer grupy oraz własnego Pythona dla Windows, więc nic nie trzeba instalować ani mieć uprawnień administratora.
-2. Uzupełnia `main.py`:
-   - **zadanie 1:** grupa, adres serwera, napis na kafelku;
-   - **zadanie 2:** reakcja na gest MediaPipe;
-   - **zadanie 3:** liczenie palców z 21 punktów dłoni.
+2. Uzupełnia puste miejsca `___` w `main.py`, tylko między liniami TODO:
+   - **zadanie 1, diody (1 pkt):** własne polecenie MQTT na `gestmq/led/cmd`, po którym mrugają diody grupy;
+   - **zadanie 2, gest (2 pkt):** porównanie gestu MediaPipe z gestem grupy;
+   - **zadanie 3, palce (3 pkt):** liczenie wyprostowanych palców z 21 punktów dłoni, bez kciuka;
+   - **zadanie 4, sejf (4 pkt):** program czyta PIN pokazywany palcami i wysyła go na `gestmq/<grupa>/pin`;
+   - **bonus (2 pkt):** kciuk.
 
-   `main.py --test` sprawdza funkcje offline, na nagranych dłoniach.
-3. Program grupy odbiera strumień `gestmq/detector/hand` i wysyła zgłoszenie `gestmq/<grupa>/claim` z numerem klatki. Serwer laba (`gestmq/lab.py`) sprawdza tę klatkę u siebie (`gestmq/reference.py`) i odpowiada na `gestmq/<grupa>/result`. Dolicza punkty i mruga diodą grupy.
+   `test.bat` sprawdza funkcje offline, na nagranych dłoniach, i pisze, co poprawić. Punkty za zadanie są raz, tylko każdy następny otwarty sejf daje jeszcze 1.
+3. Program grupy odbiera strumień `gestmq/detector/hand` i wysyła zgłoszenie `gestmq/<grupa>/claim` z numerem klatki. Serwer laba (`gestmq/lab.py`) sprawdza tę klatkę u siebie (`gestmq/reference.py`), odpowiada na `gestmq/<grupa>/result`, dolicza punkty i mruga diodami grupy. PIN porównuje z tym, który sam odczytał z tych samych klatek.
 
-Gesty grup, punkty i przerwa między punktami są w `/etc/gestmq/lab.json` (wzór: `deploy/lab.json`). Po zmianie: `sudo systemctl restart gestmq-lab`, a zestaw przebuduje się przy następnym `make deploy`.
+Zajęcia są prowadzone krok po kroku: scenariusz z rozwiązaniami jest w [docs/07-prowadzenie-labu.md](docs/07-prowadzenie-labu.md).
+
+Gesty grup i punkty są w `/etc/gestmq/lab.json` (wzór: `deploy/lab.json`). Po zmianie: `sudo systemctl restart gestmq-lab`, a zestaw przebuduje się przy następnym `make deploy`.
 
 | Komenda (na laptopie) | Co robi |
 | --- | --- |
@@ -72,23 +76,27 @@ Gesty grup, punkty i przerwa między punktami są w `/etc/gestmq/lab.json` (wzó
 | `make groups BROKER=gestmq.local` | 4 grupy z rozwiązaniem wzorcowym naraz (próba bez studentów) |
 | `make group G=g3 BROKER=...` | jedna grupa z rozwiązaniem wzorcowym |
 | `make kamera` | podgląd z kamery Pi na laptopie z podpowiedziami, do ustawienia kamery (przez SSH, `q` kończy; detektor stoi w tym czasie) |
+| `make pokaz BROKER=...` | czysty zestaw prowadzącego (grupa `g0`) do pokazywania zadań na projektorze; potem `make pokaz-test`, `pokaz-przyklad`, `pokaz-start` |
 | `make replay NAME=3_palce` | odtwarza nagraną dłoń w strumieniu (też przyciski w `lab.html`); plan B bez kamery |
 | `make record NAME=3_palce` | nagrywa prawdziwą dłoń z kamery do `lab/kit/probki/` |
+| `make instrukcja` | składa kartkę dla grup (`docs/lab/instrukcja.html`) do PDF |
+| `make slajdy` | składa slajdy (`docs/wyklad/project`) do PDF |
 | `make kit` | buduje zestaw lokalnie do `dist/kit` |
 | `make server-local` | cały system na laptopie, dostępny z sieci: plan B bez Pi i serwer do testów na maszynach wirtualnych z Windows |
 
 Próbki w `lab/kit/probki` są nagrane kamerą Raspberry Pi (moduł v1, OV5647): po 20 klatek na gest, z etykietą gestu MediaPipe i liczbą palców według `gestmq/reference.py`. Nowe nagrywa się przez `make record NAME=...`. Rozwiązanie wzorcowe jest w `lab/rozwiazanie/` i nie trafia do zestawu.
 
-LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 6, 13, 19 (fizyczne 29, 31, 33, 35), masa na pinie 39. Moduł 8 diod (L0–L7) daje po dwie na grupę: zadanie 2 miga pierwszą, zadanie 3 drugą; ustawienia w `/etc/gestmq/gestmq.env` (`GESTMQ_LED_PINS=5,6,13,19,26,12,16,20`, `GESTMQ_LED_PER_GROUP=2`, `GESTMQ_LED_ACTIVE_HIGH=false` przy wspólnej anodzie zasilanej z 3,3 V). Bez diod `gestmq-led` tylko loguje, a `lab.html` pokazuje wirtualne diody.
+LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 6, 13, 19 (fizyczne 29, 31, 33, 35), masa na pinie 39. Moduł 8 diod (L0–L7) daje po dwie na grupę: w zadaniu 1 grupa miga obiema sama, zadanie 2 miga pierwszą, zadanie 3 drugą, a otwarty sejf obiema; ustawienia w `/etc/gestmq/gestmq.env` (`GESTMQ_LED_PINS=5,6,13,19,26,12,16,20`, `GESTMQ_LED_PER_GROUP=2`, `GESTMQ_LED_ACTIVE_HIGH=false` przy wspólnej anodzie zasilanej z 3,3 V). Bez diod `gestmq-led` tylko loguje, a `lab.html` pokazuje wirtualne diody.
 
 ## Dokumenty
 
 - [01 — koncepcja: sprzęt i architektura](docs/01-koncepcja-sprzet-i-architektura.pdf)
 - [02 — plan MVP: protokoły, checkpointy, harmonogram](docs/02-plan-mvp.pdf)
-- [03 — instrukcja laboratoryjna dla studentów](docs/03-instrukcja-laboratoryjna.pdf) (jest też w zestawie jako `instrukcja.pdf`)
+- [03 — kartka dla grup, krok po kroku](docs/03-instrukcja-laboratoryjna.pdf) (strony 1–2 do druku dwustronnego; jest też w zestawie jako `instrukcja.pdf`; źródło: `docs/lab/instrukcja.html`)
 - [04 — plan przeprowadzenia zajęć: przygotowania, przebieg, plan B](docs/04-plan-przeprowadzenia-zajec.pdf)
 - [05 — slajdy wykładu, wersja robocza](docs/05-wyklad-slajdy.pdf) (źródło: `docs/wyklad/project`)
 - [06 — próba w sali: co może nie zadziałać na komputerach i co wtedy](docs/06-proba-w-sali.md) (`sprawdz.bat`, `make sala`)
+- [07 — prowadzenie labu: pokaz, kroki grup, rozwiązania, typowe kłopoty](docs/07-prowadzenie-labu.md). Przebieg labu w dokumencie 04 jest starszy; obowiązuje ten.
 
 ## Struktura
 
@@ -96,7 +104,7 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 | --- | --- |
 | `gestmq/detector.py` | kamera + MediaPipe, publikuje gesty, strumień punktów dłoni i telemetrię |
 | `gestmq/mapper.py` | gest na komendę (tryby: wykład, media, lab), potwierdzenia, opóźnienia |
-| `gestmq/lab.py` | serwer laba: sprawdza zgłoszenia grup, punkty, LED-y, odtwarzanie próbek |
+| `gestmq/lab.py` | serwer laba: sprawdza zgłoszenia grup, punkty, sejf, LED-y, odtwarzanie próbek |
 | `gestmq/gestures.py` | jedno zdarzenie na gest; reguła na kciuk w górę i w dół z 21 punktów, gdy MediaPipe nie nazwie gestu (pole `rule`) |
 | `gestmq/hand.py`, `gestmq/reference.py` | geometria dłoni (też w zestawie studentów), wzorcowe liczenie palców |
 | `gestmq/clients/laptop.py` | komendy na klawisze: slajdy, pauza, głośność |
@@ -119,9 +127,11 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 | `gestmq/detector/hand` | detector → grupy, serwer laba, dashboard: 21 punktów dłoni, ok. 15/s | 0 | nie |
 | `camera/view`, `camera/viewer` | detector → lab.html: mały obraz z kamery (JPEG, 8/s), tylko gdy strona o niego prosi; `GESTMQ_VIEW_HZ=0` wyłącza | 0 | nie |
 | `gestmq/<grupa>/claim` | grupa → serwer laba (Response Topic, Correlation Data) | 1 | nie |
+| `gestmq/<grupa>/pin` | grupa → serwer laba: PIN do sejfu | 1 | nie |
+| `gestmq/lab/safe` | serwer laba → wszyscy: runda sejfu, ile cyfr już odczytano, kto otworzył | 1 | tak |
 | `gestmq/<grupa>/result` | serwer laba → grupa: OK albo powód, punkty, opóźnienie | 1 | nie |
 | `gestmq/lab/info`, `gestmq/lab/scores` | serwer laba → wszyscy: adresy, zadania grup, punkty | 1 | tak |
-| `gestmq/lab/control`, `gestmq/mapper/control` | dashboard → serwer laba / mapper: zerowanie, odtwarzanie, tryb | 1 | nie |
+| `gestmq/lab/control`, `gestmq/mapper/control` | dashboard → serwer laba / mapper: zerowanie, odtwarzanie, sejf, tryb | 1 | nie |
 | `gestmq/<urządzenie>/cmd` | mapper → urządzenie (Message Expiry 5 s, Response Topic, Correlation Data) | 1 | nie |
 | `gestmq/<urządzenie>/ack` | urządzenie → mapper | 1 | nie |
 | `gestmq/<usługa>/status` | każda usługa, także jako Last Will | 1 | tak |

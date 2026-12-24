@@ -15,7 +15,8 @@ MOSQUITTO ?= $(shell command -v mosquitto || echo /opt/homebrew/opt/mosquitto/sb
 
 .PHONY: setup test model requirements server-local dev-broker dev-detector dev-mapper dev-laptop \
         dev-dashboard dev-lab dev-led fake watch kit group groups replay record \
-        deploy laptop dashboard lab kamera ap status logs sala sala-clear
+        deploy laptop dashboard lab kamera ap status logs sala sala-clear \
+        instrukcja slajdy pokaz pokaz-test pokaz-przyklad pokaz-start
 
 setup:
 	uv sync --extra detector --extra laptop
@@ -84,6 +85,36 @@ groups: kit
 	cd dist/kit && rm -rf gestlab && unzip -q gestlab.zip
 	trap 'kill 0' INT TERM; for g in g1 g2 g3 g4; do \
 	  GESTMQ_KIT=dist/kit/gestlab python3 lab/rozwiazanie/main.py $$g $(BROKER) & done; wait
+
+# the presenter's own program (group g0) for showing every step on the projector.
+# make pokaz downloads a clean copy from the server and opens main.py; what was typed before is gone
+POKAZ = dist/pokaz/gestlab
+pokaz:
+	rm -rf dist/pokaz && mkdir -p dist/pokaz
+	curl -fsS -o dist/pokaz/gestlab.zip http://$(BROKER):8080/kit/g0/gestlab.zip
+	cd dist/pokaz && unzip -q gestlab.zip
+	open -t $(POKAZ)/main.py
+	@echo "make pokaz-test / make pokaz-przyklad / make pokaz-start (Ctrl+C)"
+
+pokaz-test:
+	@python3 $(POKAZ)/start.py main.py --test
+
+pokaz-przyklad:
+	@python3 $(POKAZ)/przyklad.py
+
+pokaz-start:
+	@python3 $(POKAZ)/start.py main.py
+
+# the groups' handout (pages 1-2: one sheet, printed on both sides)
+CHROME ?= /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+instrukcja:
+	"$(CHROME)" --headless --disable-gpu --no-pdf-header-footer --allow-file-access-from-files \
+	  --print-to-pdf=lab/kit/instrukcja.pdf "file://$(CURDIR)/docs/lab/instrukcja.html" 2>/dev/null
+	cp lab/kit/instrukcja.pdf docs/03-instrukcja-laboratoryjna.pdf
+
+# the lecture slides as a PDF, for a laptop without internet
+slajdy:
+	python3 docs/wyklad/slajdy_pdf.py "$(CHROME)" docs/05-wyklad-slajdy.pdf
 
 # play a recorded hand into the stream: make replay NAME=3_palce
 NAME ?= Victory
