@@ -31,13 +31,17 @@ log = logging.getLogger("gestmq.mapper")
 # mode -> gesture -> (device, action)
 MODES: dict[str, dict[str, tuple[str, str]]] = {
     "slides": {
-        "Thumb_Up": ("laptop", "next_slide"),
+        "Swipe_Left": ("laptop", "next_slide"),
+        "Swipe_Right": ("laptop", "prev_slide"),
+        "Thumb_Up": ("laptop", "next_slide"),  # the thumbs stay as a spare for a slow camera
         "Thumb_Down": ("laptop", "prev_slide"),
         "Open_Palm": ("led", "toggle"),
         "Closed_Fist": ("led", "off"),
     },
     "media": {
         "Open_Palm": ("laptop", "play_pause"),
+        "Swipe_Left": ("laptop", "volume_up"),  # left is "more", like the next slide
+        "Swipe_Right": ("laptop", "volume_down"),
         "Thumb_Up": ("laptop", "volume_up"),
         "Thumb_Down": ("laptop", "volume_down"),
         "Closed_Fist": ("led", "off"),

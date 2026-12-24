@@ -104,3 +104,18 @@ def test_lab_mode_is_quiet_and_only_left_from_control():
     mapper.set_mode("slides")
     [cmd] = mapper.on_gesture(gesture(3, "Thumb_Up"), 0)
     assert cmd.topic == "gestmq/laptop/cmd"
+
+
+def test_swipes_turn_slides_and_change_the_volume():
+    mapper = Mapper("m1")
+    actions = {}
+    for seq, name in enumerate(["Swipe_Left", "Swipe_Right"]):
+        for mode in ("slides", "media", "lab"):
+            mapper.set_mode(mode)
+            out = mapper.on_gesture(gesture(f"{seq}-{mode}", name), 0)
+            actions[mode, name] = protocol.decode(out[0].payload)["action"] if out else None
+    assert actions == {
+        ("slides", "Swipe_Left"): "next_slide", ("slides", "Swipe_Right"): "prev_slide",
+        ("media", "Swipe_Left"): "volume_up", ("media", "Swipe_Right"): "volume_down",
+        ("lab", "Swipe_Left"): None, ("lab", "Swipe_Right"): None,
+    }

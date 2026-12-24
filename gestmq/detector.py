@@ -32,7 +32,7 @@ from mediapipe.tasks.python import vision
 
 from . import protocol
 from .config import BrokerSettings, env
-from .gestures import NO_GESTURE, Debouncer, thumb_gesture
+from .gestures import NO_GESTURE, SWIPE_LEFT, SWIPE_RIGHT, GestureEvents, thumb_gesture
 from .hand import Hand
 from .mqttio import Service, setup_logging, stop_event
 from .v4l2 import check_buffer_size
@@ -381,7 +381,7 @@ def main() -> int:
     service.start()
 
     recognizer = build_recognizer(cfg.model, cfg.hand_confidence)
-    debouncer = Debouncer(cfg.stable_frames, cfg.cooldown_s)
+    events = GestureEvents(cfg.stable_frames, cfg.cooldown_s)
     run, seq = protocol.new_run_id(), 0
     log.info("run %s", run)
 
@@ -433,9 +433,10 @@ def main() -> int:
             # landmark stream: every frame with a hand (rate limited), and a
             # "no hand" message when it disappears, then once per second
             points = landmarks(result)
+            seen = Hand(points, frame.shape[1], frame.shape[0]) if points is not None else None
             by_rule = {}
-            if points is not None and label == NO_GESTURE:
-                thumb = thumb_gesture(Hand(points, frame.shape[1], frame.shape[0]))
+            if seen is not None and label == NO_GESTURE:
+                thumb = thumb_gesture(seen)
                 if thumb:  # not MediaPipe's own answer: marked, with the lowest score that counts
                     label, score, by_rule = thumb, cfg.min_score, {"rule": "thumb"}
             interval = 1.0 / cfg.hand_hz if points is not None else 1.0
@@ -462,8 +463,10 @@ def main() -> int:
             if jpeg is not None:
                 service.publish(protocol.CAMERA_VIEW, jpeg, protocol.QOS_STREAM)
 
-            fired = debouncer.update(label, now_s)
+            fired = events.update(label, seen, now_s)
             if fired:
+                if fired in (SWIPE_LEFT, SWIPE_RIGHT):
+                    score, by_rule = cfg.min_score, {"rule": "swipe"}
                 seq += 1
                 payload = protocol.encode(
                     "detector",
