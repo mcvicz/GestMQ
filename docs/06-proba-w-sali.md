@@ -36,7 +36,7 @@ Komputery sprawdza teraz jeden plik z zestawu, **`sprawdz.bat`**. Kontroluje Pyt
 6. Na każdym komputerze `test.bat` i `uruchom.bat`: kafelek grupy na lab.html ma być online. Z laptopa `make groups BROKER=10.42.0.1` symuluje cztery grupy naraz z rozwiązaniem wzorcowym, przed kamerą wszystkie zbierają punkty.
 7. Restart jednego komputera: czy folder `gestlab` przetrwał.
 8. Projektor: lab.html czytelny z ostatniego rzędu, slajdy z PDF, kciuk przełącza slajd.
-9. Kamera w docelowym miejscu, 1–2 m od osoby, ustawiona poziomo, na wysokości dłoni. Światło z przodu, w kadrze żadnych lamp ani okna: pod światło dłoń robi się ciemna i detektor jej nie widzi. Kamera zamontowana do góry nogami albo na boku: `GESTMQ_ROTATE` w `/etc/gestmq/gestmq.env`. Dashboard pokazuje co najmniej 10 klatek na sekundę. Do ustawiania służy `make kamera`: dłoń na środku, od połowy do trzech czwartych wysokości obrazu, żadnej podpowiedzi na żółto. Poniżej 15 klatek/s jest za ciemno.
+9. Kamera w docelowym miejscu, ustawiona poziomo, na wysokości dłoni. Światło z przodu, w kadrze żadnych lamp ani okna: pod światło dłoń robi się ciemna i detektor jej nie widzi. Kamera zamontowana do góry nogami albo na boku: `GESTMQ_ROTATE` w `/etc/gestmq/gestmq.env`. Dashboard pokazuje co najmniej 10 klatek na sekundę. Do ustawiania służy `make kamera`: dłoń na środku, od połowy do trzech czwartych wysokości obrazu, żadnej podpowiedzi na żółto. Poniżej 15 klatek/s jest za ciemno.
 10. Zdjęcia: gniazdka, stół przy projektorze, numer sali, kartka z adresem Pi.
 
 ## Co może się wysypać i co wtedy
