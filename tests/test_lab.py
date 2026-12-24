@@ -7,7 +7,7 @@ import pytest
 
 from gestmq import protocol, reference
 from gestmq.hand import Hand
-from gestmq.lab import Lab, LabConfig, fingers_pl
+from gestmq.lab import Lab, LabConfig, fingers_pl, load_scores, save_scores
 
 SAMPLES = Path(__file__).resolve().parents[1] / "lab" / "kit" / "probki"
 CONFIG = LabConfig.from_dict(json.loads((Path(__file__).resolve().parents[1] / "deploy" / "lab.json").read_text()))
@@ -139,3 +139,34 @@ def test_info_lists_groups_and_tasks():
     assert info["addresses"] == ["192.168.1.50"]
     assert [g["id"] for g in info["groups"]] == ["g1", "g2", "g3", "g4"]
     assert info["groups"][2]["builtin"] == "Victory" and info["groups"][2]["fingers"] == 3
+
+
+def test_scores_survive_a_restart(tmp_path):
+    path = tmp_path / "scores.json"
+    lab = Lab(CONFIG, "s1")
+    feed(lab, "3_palce", frame=1)
+    lab.on_claim("g3", claim(1, "hello"), None, None, 0)
+    lab.on_claim("g3", claim(2, "fingers", 1, count=3), None, None, 0)
+    save_scores(path, lab.public_scores())
+
+    restarted = Lab(CONFIG, "s2")
+    restarted.restore(load_scores(path))
+    assert restarted.public_scores() == lab.public_scores()
+    assert restarted.scores["g3"].points == 3 and restarted.scores["g3"].done["fingers"]
+    # the welcome point is not given again after the restart
+    again = verdict(restarted.on_claim("g3", dict(claim(1, "hello"), run="r2"), None, None, 0)[0])
+    assert again["ok"] and again["points"] == 0
+
+
+def test_saved_scores_of_unknown_groups_are_ignored():
+    lab = Lab(CONFIG, "s1")
+    lab.restore({"g9": {"points": 5, "ok": 1, "wrong": 0, "done": {}}})
+    assert list(lab.scores) == ["g1", "g2", "g3", "g4"]
+
+
+@pytest.mark.parametrize("content", ["", "{", "[]", '{"scores": {"g1": {"points": 1}}}', '{"scores": {"g1": 3}}'])
+def test_damaged_score_file_means_a_fresh_start(tmp_path, content):
+    path = tmp_path / "scores.json"
+    path.write_text(content)
+    assert load_scores(path) == {}
+    assert load_scores(tmp_path / "missing.json") == {}

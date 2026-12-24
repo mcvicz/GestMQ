@@ -12,6 +12,9 @@ Group=gestmq
 WorkingDirectory=/opt/gestmq
 EnvironmentFile=/etc/gestmq/gestmq.env
 Environment=PYTHONUNBUFFERED=1
+# the scoreboard survives a restart: /var/lib/gestmq-lab, writable for this service only
+StateDirectory=gestmq-lab
+Environment=GESTMQ_LAB_STATE=/var/lib/gestmq-lab/scores.json
 ExecStart=/opt/gestmq/.venv/bin/python -m gestmq.lab
 Restart=on-failure
 RestartSec=2

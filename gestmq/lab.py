@@ -22,6 +22,11 @@ computed by the group's own code from the 21 landmarks).
 The dashboard can reset the score and replay recorded samples into the hand
 stream (``gestmq/lab/control``), which is also the plan B without a camera.
 
+The scoreboard is written to GESTMQ_LAB_STATE (on the Pi
+/var/lib/gestmq-lab/scores.json) within a second of a change and read back at
+start, so a restart of the service or of the Pi in the middle of a class does
+not take the groups' points away. Only the reset button clears it.
+
     python -m gestmq.lab
 """
 
@@ -29,6 +34,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import socket
 import subprocess
 import threading
@@ -51,6 +57,7 @@ DEFAULT_POINTS = {"hello": 1, "builtin": 1, "fingers": 2}
 LED_PART = {"builtin": 0, "fingers": 1}
 FRAME_BUFFER = 900  # about 60 s of the hand stream at 15 frames/s
 INFO_REFRESH_S = 30  # addresses can change (DHCP), the info is re-checked this often
+SAVE_CHECK_S = 1  # changed scores reach the disk within this time
 REPLAY_HZ = 15  # like the camera stream; GESTMQ_REPLAY_HZ overrides it (tests)
 
 
@@ -124,6 +131,12 @@ class Score:
 
     def public(self) -> dict[str, Any]:
         return {"points": self.points, "ok": self.ok, "wrong": self.wrong, "done": dict(self.done)}
+
+    @classmethod
+    def from_public(cls, data: dict[str, Any]) -> Score:
+        done = data.get("done", {})
+        return cls(int(data["points"]), int(data["ok"]), int(data["wrong"]),
+                   {t: bool(done.get(t, False)) for t in TASKS})
 
 
 class Lab:
@@ -269,9 +282,15 @@ class Lab:
 
     # --- retained state ------------------------------------------------------
 
+    def public_scores(self) -> dict[str, Any]:
+        return {gid: s.public() for gid, s in self.scores.items()}
+
+    def restore(self, saved: dict[str, Any]) -> None:
+        """Takes over saved scores; groups that are not in the config are ignored."""
+        self.scores.update({gid: Score.from_public(s) for gid, s in saved.items() if gid in self.scores})
+
     def scores_message(self) -> Outgoing:
-        scores = {gid: s.public() for gid, s in self.scores.items()}
-        return Outgoing(protocol.LAB_SCORES, protocol.encode("lab", scores=scores),
+        return Outgoing(protocol.LAB_SCORES, protocol.encode("lab", scores=self.public_scores()),
                         protocol.QOS_STATUS, retain=True)
 
     def info_message(self, addresses: list[str], http_port: int, samples: list[str],
@@ -295,6 +314,28 @@ class Lab:
         self.last_point.clear()
         log.info("scores reset")
         return [self.scores_message()]
+
+
+def load_scores(path: Path) -> dict[str, Any]:
+    """Scores saved by save_scores; {} when there are none or the file is damaged."""
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))["scores"]
+        return {gid: Score.from_public(s).public() for gid, s in saved.items()}
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        log.warning("saved scores %s not usable (%r), starting from zero", path, exc)
+        return {}
+
+
+def save_scores(path: Path, scores: dict[str, Any]) -> None:
+    """Replaces the file in one step: a power cut leaves the old or the new version, never half of one."""
+    part = path.with_suffix(".part")
+    with part.open("w", encoding="utf-8") as f:
+        json.dump({"scores": scores}, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(part, path)
 
 
 def local_addresses() -> list[str]:
@@ -329,6 +370,12 @@ def main() -> int:
     config = config_path()
     lab = Lab(LabConfig.load(config), protocol.new_run_id())
     log.info("lab config %s: groups %s", config, ", ".join(lab.config.groups))
+    state_file = Path(env("LAB_STATE", "")) if env("LAB_STATE", "") else None  # empty: memory only
+    if state_file is not None:
+        lab.restore(load_scores(state_file))
+        log.info("scores from %s: %s", state_file,
+                 ", ".join(f"{gid} {s.points}" for gid, s in lab.scores.items()))
+    saved = lab.public_scores()
     samples_dir = Path(env("SAMPLES", "lab/kit/probki"))
     http_port = int(env("HTTP_PORT", "8080"))
     replay_hz = float(env("REPLAY_HZ", str(REPLAY_HZ)))
@@ -412,10 +459,24 @@ def main() -> int:
     service.subscribe(protocol.ALL_CLAIMS, protocol.QOS_EVENT, on_claim)
     service.subscribe(protocol.LAB_CONTROL, protocol.QOS_EVENT, on_control)
     service.start()
-    while not stop.wait(INFO_REFRESH_S):
-        if service.connected.is_set():
-            with lock:
-                publish_info()
+    next_info = time.monotonic() + INFO_REFRESH_S
+    stopping = False
+    while not stopping:
+        stopping = stop.wait(SAVE_CHECK_S)
+        # written here and not in on_claim: a slow SD card must not delay the answers
+        with lock:
+            scores = lab.public_scores()
+        if state_file is not None and scores != saved:
+            saved = scores  # after a failed write the next change tries again
+            try:
+                save_scores(state_file, scores)
+            except OSError as exc:
+                log.warning("scores not saved to %s: %s", state_file, exc)
+        if time.monotonic() >= next_info and not stopping:
+            next_info = time.monotonic() + INFO_REFRESH_S
+            if service.connected.is_set():
+                with lock:
+                    publish_info()
     service.stop()
     return 0
 
