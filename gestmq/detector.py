@@ -69,6 +69,7 @@ class DetectorSettings:
     camera_fourcc: str  # OpenCV pixel format for USB cameras, e.g. MJPG; empty = the camera's default
     rotate: int  # degrees clockwise (0, 90, 180, 270) for a camera mounted upside down or on its side
     model: Path
+    hand_confidence: float  # MediaPipe's threshold for finding and following a hand (its default is 0.5)
     min_score: float
     stable_frames: int
     cooldown_s: float
@@ -86,6 +87,7 @@ class DetectorSettings:
             camera_fourcc=env("CAMERA_FOURCC", ""),
             rotate=rotation(env("ROTATE", "0")),
             model=Path(env("MODEL", "models/gesture_recognizer.task")),
+            hand_confidence=float(env("HAND_CONFIDENCE", "0.2")),
             min_score=float(env("MIN_SCORE", "0.55")),
             stable_frames=int(env("STABLE_FRAMES", "5")),
             cooldown_s=float(env("COOLDOWN_S", "1.0")),
@@ -291,13 +293,16 @@ class Camera:
             self._stream.close()
 
 
-def build_recognizer(model: Path) -> vision.GestureRecognizer:
+def build_recognizer(model: Path, hand_confidence: float = 0.5) -> vision.GestureRecognizer:
     if not model.is_file():
         raise SystemExit(f"model not found: {model} (download it with: make model)")
     options = vision.GestureRecognizerOptions(
         base_options=mp_tasks.BaseOptions(model_asset_path=str(model)),
         running_mode=vision.RunningMode.VIDEO,
         num_hands=1,
+        min_hand_detection_confidence=hand_confidence,
+        min_hand_presence_confidence=hand_confidence,
+        min_tracking_confidence=hand_confidence,
     )
     return vision.GestureRecognizer.create_from_options(options)
 
@@ -345,7 +350,7 @@ def main() -> int:
     service = Service("detector", BrokerSettings.from_env())
     service.start()
 
-    recognizer = build_recognizer(cfg.model)
+    recognizer = build_recognizer(cfg.model, cfg.hand_confidence)
     debouncer = Debouncer(cfg.stable_frames, cfg.cooldown_s)
     run, seq = protocol.new_run_id(), 0
     log.info("run %s", run)
