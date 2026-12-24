@@ -18,8 +18,8 @@ Projekt jest prowadzony jako zajęcia: wykład, demo i laboratorium, w którym 4
    make deploy
    ```
    Kopiuje kod, instaluje Mosquitto, Pythona z zależnościami i model, zakłada unity systemd i profil sieci `GestMQ`, po czym wszystko uruchamia. Pierwszy raz trwa kilka minut (pobiera ok. 150 MB), kolejne razy kilkanaście sekund. Na końcu wypisuje adresy.
-4. Otwórz **http://gestmq.local:8080**. Widok techniczny pokazuje status usług, kamerę, FPS, ruch MQTT, gesty, potwierdzenia i punkty w czasie. Przyciski „Symuluj gest” działają także bez kamery. Widok na projektor: **http://gestmq.local:8080/lab.html**.
-5. Na laptopie: `make laptop`. Gest (albo przycisk na dashboardzie) przełącza slajd, a dashboard pokazuje czas komendy i czas od klatki do potwierdzenia.
+4. Otwórz **http://gestmq.local:8080**. Widok techniczny pokazuje status usług, kamerę, FPS, ruch MQTT, gesty, potwierdzenia i zaliczone zadania w czasie. Przyciski „Symuluj gest” działają także bez kamery. Widok na projektor: **http://gestmq.local:8080/lab.html**.
+5. Na laptopie: `make laptop`. Otwarta dłoń przesunięta w lewo to następny slajd, w prawo poprzedni (w trybie Media: głośniej i ciszej); kciuk w górę i w dół działa jako zapas. Najpierw pokaż dłoń, potem ją przesuń. To samo robią przyciski na dashboardzie, a dashboard pokazuje czas komendy i czas od klatki do potwierdzenia.
 
 Kamera wykrywa się sama: najpierw moduł CSI (picamera2, a na Pi 4 przez `rpicam-vid`), potem kamera USB. Bez kamery detektor działa dalej, dashboard pokazuje „brak kamery”, a podłączenie kamery wystarczy, żeby ruszyła. Każda kamera jest czytana w osobnym wątku, który trzyma tylko najnowszą klatkę, więc wolniejsze rozpoznawanie nie buduje opóźnienia.
 
@@ -57,18 +57,19 @@ projektor ─HDMI─ laptop: lab.html, slajdy, klient demo
 Przebieg dla grupy:
 1. Na pulpicie komputera jest folder `gestlab` z zestawem grupy. Przygotowanie stanowiska to jedna komenda PowerShell ze strony `http://<adres Pi>:8080/kit/` (osobna dla każdej grupy). Zestaw ma już wpisany adres serwera (ten, z którego go pobrano) i numer grupy oraz własnego Pythona dla Windows, więc nic nie trzeba instalować ani mieć uprawnień administratora.
 2. Uzupełnia puste miejsca `___` w `main.py`, tylko między liniami TODO:
-   - **zadanie 1, diody (1 pkt):** własne polecenie MQTT na `gestmq/led/cmd`, po którym mrugają diody grupy;
-   - **zadanie 2, gest (2 pkt):** porównanie gestu MediaPipe z gestem grupy;
-   - **zadanie 3, palce (3 pkt):** liczenie wyprostowanych palców z 21 punktów dłoni, bez kciuka;
-   - **zadanie 4, sejf (4 pkt):** program czyta PIN pokazywany palcami i wysyła go na `gestmq/<grupa>/pin`;
-   - **bonus (2 pkt):** kciuk.
+   - **zadanie 1, diody:** własne polecenie MQTT na `gestmq/led/cmd`, po którym mrugają diody grupy;
+   - **zadanie 2, gest:** porównanie gestu MediaPipe z gestem grupy;
+   - **zadanie 3, palce:** liczenie wyprostowanych palców z 21 punktów dłoni, bez kciuka;
+   - **zadanie 4, sejf:** program czyta PIN pokazywany palcami i wysyła go na `gestmq/<grupa>/pin`;
+   - **bonus:** kciuk.
 
-   `test.bat` sprawdza funkcje offline, na nagranych dłoniach, i pisze, co poprawić. Punkty za zadanie są raz, tylko każdy następny otwarty sejf daje jeszcze 1.
-3. Program grupy odbiera strumień `gestmq/detector/hand` i wysyła zgłoszenie `gestmq/<grupa>/claim` z numerem klatki. Serwer laba (`gestmq/lab.py`) sprawdza tę klatkę u siebie (`gestmq/reference.py`), odpowiada na `gestmq/<grupa>/result`, dolicza punkty i mruga diodami grupy. PIN porównuje z tym, który sam odczytał z tych samych klatek.
+   `test.bat` sprawdza funkcje offline, na nagranych dłoniach, i pisze, co poprawić. Punktów nie ma: na projektorze widać, które zadania grupa zaliczyła, a zaliczonego program nie wysyła drugi raz.
+3. Program grupy odbiera strumień `gestmq/detector/hand` i wysyła zgłoszenie `gestmq/<grupa>/claim` z numerem klatki. Serwer laba (`gestmq/lab.py`) sprawdza tę klatkę u siebie (`gestmq/reference.py`), odpowiada na `gestmq/<grupa>/result`, zalicza zadanie i mruga diodami grupy. PIN porównuje z tym, który sam odczytał z tych samych klatek.
+4. Finał to wyścig. Prowadzący wybiera grupę w `lab.html`, po odliczaniu projektor pokazuje wylosowaną sekwencję czterech cyfr i rusza zegar. Ktoś z grupy pokazuje ją palcami, program z zadania 4 ją wysyła, zegar staje. Zostaje najlepszy czas grupy.
 
 Zajęcia są prowadzone krok po kroku: scenariusz z rozwiązaniami jest w [docs/07-prowadzenie-labu.md](docs/07-prowadzenie-labu.md).
 
-Gesty grup i punkty są w `/etc/gestmq/lab.json` (wzór: `deploy/lab.json`). Po zmianie: `sudo systemctl restart gestmq-lab`, a zestaw przebuduje się przy następnym `make deploy`.
+Gesty i liczby palców grup są w `/etc/gestmq/lab.json` (wzór: `deploy/lab.json`). Po zmianie: `sudo systemctl restart gestmq-lab`, a zestaw przebuduje się przy następnym `make deploy`.
 
 | Komenda (na laptopie) | Co robi |
 | --- | --- |
@@ -84,7 +85,7 @@ Gesty grup i punkty są w `/etc/gestmq/lab.json` (wzór: `deploy/lab.json`). Po 
 | `make kit` | buduje zestaw lokalnie do `dist/kit` |
 | `make server-local` | cały system na laptopie, dostępny z sieci: plan B bez Pi i serwer do testów na maszynach wirtualnych z Windows |
 
-Próbki w `lab/kit/probki` są nagrane kamerą Raspberry Pi (moduł v1, OV5647): po 20 klatek na gest, z etykietą gestu MediaPipe i liczbą palców według `gestmq/reference.py`. Nowe nagrywa się przez `make record NAME=...`. Rozwiązanie wzorcowe jest w `lab/rozwiazanie/` i nie trafia do zestawu.
+Próbki w `lab/kit/probki` są nagrane kamerą Raspberry Pi (moduł v1, OV5647): po 20 klatek na gest (`Open_Palm` i `Closed_Fist` kamerą USB, na Pi 5), z etykietą gestu MediaPipe i liczbą palców według `gestmq/reference.py`. Nowe nagrywa się przez `make record NAME=...`. Rozwiązanie wzorcowe jest w `lab/rozwiazanie/` i nie trafia do zestawu.
 
 LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 6, 13, 19 (fizyczne 29, 31, 33, 35), masa na pinie 39. Moduł 8 diod (L0–L7) daje po dwie na grupę: w zadaniu 1 grupa miga obiema sama, zadanie 2 miga pierwszą, zadanie 3 drugą, a otwarty sejf obiema; ustawienia w `/etc/gestmq/gestmq.env` (`GESTMQ_LED_PINS=5,6,13,19,26,12,16,20`, `GESTMQ_LED_PER_GROUP=2`, `GESTMQ_LED_ACTIVE_HIGH=false` przy wspólnej anodzie zasilanej z 3,3 V). Bez diod `gestmq-led` tylko loguje, a `lab.html` pokazuje wirtualne diody.
 
@@ -104,8 +105,8 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 | --- | --- |
 | `gestmq/detector.py` | kamera + MediaPipe, publikuje gesty, strumień punktów dłoni i telemetrię |
 | `gestmq/mapper.py` | gest na komendę (tryby: wykład, media, lab), potwierdzenia, opóźnienia |
-| `gestmq/lab.py` | serwer laba: sprawdza zgłoszenia grup, punkty, sejf, LED-y, odtwarzanie próbek |
-| `gestmq/gestures.py` | jedno zdarzenie na gest; reguła na kciuk w górę i w dół z 21 punktów, gdy MediaPipe nie nazwie gestu (pole `rule`) |
+| `gestmq/lab.py` | serwer laba: sprawdza zgłoszenia grup, sejf, wyścig, LED-y, odtwarzanie próbek |
+| `gestmq/gestures.py` | jedno zdarzenie na gest; reguła na kciuk w górę i w dół z 21 punktów, gdy MediaPipe nie nazwie gestu; przesunięcie otwartej dłoni w bok (`Swipe_Left`, `Swipe_Right`); oba oznaczone polem `rule` |
 | `gestmq/hand.py`, `gestmq/reference.py` | geometria dłoni (też w zestawie studentów), wzorcowe liczenie palców |
 | `gestmq/clients/laptop.py` | komendy na klawisze: slajdy, pauza, głośność |
 | `gestmq/clients/led.py` | diody grup na GPIO (bez GPIO tylko log) |
@@ -127,11 +128,11 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 | `gestmq/detector/hand` | detector → grupy, serwer laba, dashboard: 21 punktów dłoni, ok. 15/s | 0 | nie |
 | `camera/view`, `camera/viewer` | detector → lab.html: mały obraz z kamery (JPEG, 8/s), tylko gdy strona o niego prosi; `GESTMQ_VIEW_HZ=0` wyłącza | 0 | nie |
 | `gestmq/<grupa>/claim` | grupa → serwer laba (Response Topic, Correlation Data) | 1 | nie |
-| `gestmq/<grupa>/pin` | grupa → serwer laba: PIN do sejfu | 1 | nie |
-| `gestmq/lab/safe` | serwer laba → wszyscy: runda sejfu, ile cyfr już odczytano, kto otworzył | 1 | tak |
-| `gestmq/<grupa>/result` | serwer laba → grupa: OK albo powód, punkty, opóźnienie | 1 | nie |
-| `gestmq/lab/info`, `gestmq/lab/scores` | serwer laba → wszyscy: adresy, zadania grup, punkty | 1 | tak |
-| `gestmq/lab/control`, `gestmq/mapper/control` | dashboard → serwer laba / mapper: zerowanie, odtwarzanie, sejf, tryb | 1 | nie |
+| `gestmq/<grupa>/pin` | grupa → serwer laba: PIN do sejfu albo sekwencja w wyścigu | 1 | nie |
+| `gestmq/lab/safe` | serwer laba → wszyscy: runda sejfu (ile cyfr odczytano, kto otworzył) albo wyścig (czyja kolej, sekwencja, czas) | 1 | tak |
+| `gestmq/<grupa>/result` | serwer laba → grupa: OK albo powód, opóźnienie | 1 | nie |
+| `gestmq/lab/info`, `gestmq/lab/scores` | serwer laba → wszyscy: adresy, zadania grup, co już zaliczyły i najlepszy czas | 1 | tak |
+| `gestmq/lab/control`, `gestmq/mapper/control` | dashboard → serwer laba / mapper: zerowanie, odtwarzanie, sejf, wyścig, tryb | 1 | nie |
 | `gestmq/<urządzenie>/cmd` | mapper → urządzenie (Message Expiry 5 s, Response Topic, Correlation Data) | 1 | nie |
 | `gestmq/<urządzenie>/ack` | urządzenie → mapper | 1 | nie |
 | `gestmq/<usługa>/status` | każda usługa, także jako Last Will | 1 | tak |

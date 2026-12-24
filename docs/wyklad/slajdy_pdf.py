@@ -5,9 +5,11 @@
 The slides are the sections of the claude.ai deck; here they get plain page
 styles, the fonts of the dashboard and no entrance animation, because Chrome
 prints the first moment of an animation, when the cards are still invisible.
+The arrows (x-connector) are drawn by claude.ai, so here they become SVG lines.
 """
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -33,11 +35,28 @@ x-shape, x-icon, x-embed { display: block }
 """
 
 
+def arrow(match: re.Match) -> str:
+    """<x-connector x1 y1 x2 y2 head="none|end|both" style> as an SVG line in the same place."""
+    at = dict(re.findall(r'([\w-]+)="([^"]*)"', match[1]))
+    colour = re.search(r"color:\s*(#\w+)", at.get("style", ""))
+    colour = colour[1] if colour else "#8B92A2"
+    head = at.get("head", "end")
+    ends = (' marker-end="url(#tip)"' if head in ("end", "both") else "") + (
+        ' marker-start="url(#tip)"' if head == "both" else "")
+    dash = ' stroke-dasharray="8 8"' if "dashed" in at.get("style", "") else ""
+    return (f'<svg style="position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible">'
+            f'<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" '
+            f'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{colour}"/></marker></defs>'
+            f'<line x1="{at["x1"]}" y1="{at["y1"]}" x2="{at["x2"]}" y2="{at["y2"]}" stroke="{colour}" '
+            f'stroke-width="3"{dash}{ends}/></svg>')
+
+
 def main() -> None:
     chrome, out = sys.argv[1], Path(sys.argv[2]).resolve()
     slides = "\n".join((PROJECT / "slides" / f"{name}.html").read_text(encoding="utf-8")
                        for name in json.loads((PROJECT / "deck.json").read_text(encoding="utf-8"))["order"])
     slides = slides.replace(HAND_PICTURE, (ROOT / "lab" / "kit" / "dlon.png").as_uri())
+    slides = re.sub(r"<x-connector([^>]*)>\s*</x-connector>", arrow, slides)
     fonts = (ROOT / "dashboard" / "fonts" / "fonts.css").as_uri()
     css = (PROJECT / "deck.css").read_text(encoding="utf-8")
     page = (f'<!doctype html><html lang="pl"><head><meta charset="utf-8"><link rel="stylesheet" href="{fonts}">'

@@ -41,6 +41,7 @@
   .hand div.pic { height: 80mm; overflow: hidden; }
   .hand img { width: 74mm; margin-top: -5mm; margin-left: -2mm; }
   .muted { color: var(--muted); }
+  footer span:last-child { white-space: nowrap; margin-left: 6mm; }
   footer { margin-top: auto; color: var(--muted); font-size: 8.6pt; display: flex; justify-content: space-between; }
 </style>
 </head>
@@ -54,7 +55,7 @@
 
   <table>
     <tr><th>Grupa</th><th>g1</th><th>g2</th><th>g3</th><th>g4</th></tr>
-    <tr><td>Wasz gest (zadanie 2)</td><td><code>Thumb_Up</code></td><td><code>Thumb_Down</code></td><td><code>Victory</code></td><td><code>Pointing_Up</code></td></tr>
+    <tr><td>Wasz gest (zadanie 2)</td><td><code>Open_Palm</code></td><td><code>Closed_Fist</code></td><td><code>Victory</code></td><td><code>Pointing_Up</code></td></tr>
     <tr><td>Wasza liczba palców (zadanie 3)</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
   </table>
 
@@ -63,20 +64,20 @@
     <div><b>2. test.bat</b><br>pisze DOBRZE albo co poprawić</div>
     <div><b>3. uruchom.bat</b><br>łączy z serwerem; najpierw zamknijcie stare okno</div></div>
 
-  <div class="task"><div class="n"><b>1</b><span>Diody<br>1 pkt</span></div><div class="c">
+  <div class="task"><div class="n"><b>1</b><span>Diody</span></div><div class="c">
     <ol><li>Folder <b>gestlab</b> na pulpicie → prawy przycisk na <b>main.py</b> → Otwórz za pomocą → Notatnik.</li>
       <li>TODO 0: zmieńcie podpis w cudzysłowach. TODO 1: wpiszcie topic i polecenie zamiast <code>___</code>.</li>
       <li>Ctrl+S, test.bat, uruchom.bat.</li></ol>
     <pre>lab.publish("<u>___</u>", {"action": "<u>___</u>", "led": lab.led})</pre>
     <p class="good">Udało się: wasze dwie diody na płytce mrugają, a kafelek na projektorze pokazuje wasz podpis.</p></div></div>
 
-  <div class="task"><div class="n"><b>2</b><span>Gest<br>2 pkt</span></div><div class="c">
+  <div class="task"><div class="n"><b>2</b><span>Gest</span></div><div class="c">
     <ol><li>TODO 2: wpiszcie nazwę waszego gestu z tabeli powyżej, z wielką literą i podkreślnikiem.</li>
       <li>Ctrl+S, test.bat, uruchom.bat. Poproście o wasz gest przed kamerą.</li></ol>
     <pre>return hand.gesture == "<u>___</u>"</pre>
     <p class="good">Udało się: w oknie jest „[OK] zadanie 2” i mruga wasza pierwsza dioda.</p></div></div>
 
-  <div class="task"><div class="n"><b>3</b><span>Palce<br>3 pkt</span></div><div class="c">
+  <div class="task"><div class="n"><b>3</b><span>Palce</span></div><div class="c">
     <ol><li>Uruchomcie <b>przyklad.bat</b> i porównajcie „czubek” ze „staw”, gdy palec się prostuje i zgina.</li>
       <li>TODO 3: który punkt to czubek, a który staw? <code>tip</code> czy <code>pip</code>? O ile rośnie licznik?</li>
       <li>Ctrl+S, test.bat, uruchom.bat. Poproście o waszą liczbę palców, kciuk schowany.</li></ol>
@@ -84,14 +85,14 @@
     licznik = licznik + <u>___</u></pre>
     <p class="good">Udało się: „[OK] zadanie 3” i mruga wasza druga dioda.</p></div></div>
 
-  <div class="task"><div class="n"><b>4</b><span>Sejf<br>4 pkt</span></div><div class="c">
+  <div class="task"><div class="n"><b>4</b><span>Sejf</span></div><div class="c">
     <ol><li>TODO 4: ile cyfr ma PIN, na jaki topic go wysłać, co wysłać i z jakim QoS?</li>
       <li>Ctrl+S, test.bat, uruchom.bat. Ktoś pokaże PIN palcami, wasz program sam go odczyta i wyśle.</li></ol>
     <pre>if len(cyfry) == <u>___</u>:
     lab.publish("gestmq/<u>___</u>/pin", {"pin": <u>___</u>}, qos=<u>___</u>)</pre>
-    <p class="good">Udało się: „sejf otwarty!” i obie wasze diody długo mrugają. Każdy następny sejf to +1 pkt.</p></div></div>
+    <p class="good">Udało się: „sejf otwarty!” i obie wasze diody długo mrugają. Z tym samym programem startujecie w finale.</p></div></div>
 
-  <footer><span>Bonus dla szybkich (2 pkt): kciuk, na końcu main.py</span><span>1 / 4</span></footer>
+  <footer><span><b>Finał, wyścig:</b> projektor pokazuje waszą sekwencję, pokazujecie ją palcami, zegar staje, gdy program ją wyśle. Bonus dla szybkich: kciuk.</span><span>1 / 4</span></footer>
 </section>
 
 <section class="sheet">
@@ -137,21 +138,21 @@
     <tr><td>Windows ostrzega przed plikiem .bat</td><td>„Więcej informacji”, potem „Uruchom mimo to”.</td></tr>
     <tr><td>„brak dłoni” w ostatniej linii</td><td>Dłoń musi być w ramce na małym obrazie z kamery (projektor).</td></tr>
   </table>
-  <footer><span>Nie idzie? Podnieście rękę. Złe zgłoszenie nie odejmuje punktów.</span><span>2 / 4</span></footer>
+  <footer><span>Nie idzie? Podnieście rękę. Złe zgłoszenie niczego nie psuje.</span><span>2 / 4</span></footer>
 </section>
 
 <section class="sheet">
   <header><div><h1>Co się dzieje w sieci</h1><p>Do przeczytania później albo dla grup, które skończyły.</p></div></header>
-  <p>Wasz program nie łączy się ani z kamerą, ani z diodami. Rozmawia tylko z <b>brokerem MQTT</b> na Raspberry Pi. Broker rozsyła każdą wiadomość do wszystkich, którzy zasubskrybowali jej topic. Dlatego jedno wasze polecenie w zadaniu 1 dostają naraz dwa programy: sterownik diod, który nimi mruga, i serwer, który przyznaje punkt.</p>
+  <p>Wasz program nie łączy się ani z kamerą, ani z diodami. Rozmawia tylko z <b>brokerem MQTT</b> na Raspberry Pi. Broker rozsyła każdą wiadomość do wszystkich, którzy zasubskrybowali jej topic. Dlatego jedno wasze polecenie w zadaniu 1 dostają naraz dwa programy: sterownik diod, który nimi mruga, i serwer, który zalicza zadanie.</p>
   <table>
     <tr><th style="width:54mm">Topic</th><th style="width:26mm">QoS</th><th>Kto do kogo i po co</th></tr>
     <tr><td><code>gestmq/detector/hand</code></td><td>0</td><td>Kamera do wszystkich: 21 punktów dłoni z każdej klatki. Zgubioną klatkę zastąpi następna, więc bez potwierdzeń.</td></tr>
     <tr><td><code>gestmq/led/cmd</code></td><td>0 lub 1</td><td>Wy albo serwer do diod: polecenie, np. <code>blink</code> (zadanie 1).</td></tr>
     <tr><td><code>gestmq/g1/claim</code></td><td>1</td><td>Wy do serwera: „w klatce 1234 jest nasz gest” (zadania 2 i 3). Serwer sprawdza swoją kopię tej klatki.</td></tr>
     <tr><td><code>gestmq/g1/pin</code></td><td>1</td><td>Wy do serwera: PIN do sejfu (zadanie 4). Nie może zginąć, więc z potwierdzeniem.</td></tr>
-    <tr><td><code>gestmq/g1/result</code></td><td>1</td><td>Serwer do was: OK i punkty albo powód, dlaczego nie.</td></tr>
+    <tr><td><code>gestmq/g1/result</code></td><td>1</td><td>Serwer do was: OK albo powód, dlaczego nie.</td></tr>
     <tr><td><code>gestmq/g1/status</code></td><td>1, retained</td><td><code>online</code> wysyła wasz program. <code>offline</code> po zniknięciu programu wysyła za was broker (Last Will).</td></tr>
-    <tr><td><code>gestmq/lab/scores</code></td><td>1, retained</td><td>Punkty na projektorze. Retained: broker pamięta ostatnią wiadomość dla każdego, kto dołączy później.</td></tr>
+    <tr><td><code>gestmq/lab/scores</code></td><td>1, retained</td><td>Zaliczone zadania i czasy na projektorze. Retained: broker pamięta ostatnią wiadomość dla każdego, kto dołączy później.</td></tr>
   </table>
 
   <h2>Skąd program wie, że to już cyfra</h2>
@@ -171,10 +172,10 @@
   <header><div><h1>Pytania na koniec</h1><p>Omawiamy je razem. Odpowiedzi widać w oknie programu i na projektorze.</p></div></header>
   <ol style="gap:2.2mm">
     <li>Dlaczego punkty dłoni idą z QoS 0, a PIN z QoS 1? Co by się stało przy odwrotnym wyborze?</li>
-    <li>QoS 1 może dostarczyć tę samą wiadomość dwa razy. Jak serwer unika podwójnych punktów?</li>
+    <li>QoS 1 może dostarczyć tę samą wiadomość dwa razy. Jak serwer poznaje, że to powtórka?</li>
     <li>Kto wysłał <code>offline</code>, gdy okno programu zostało zamknięte krzyżykiem? Po jakim czasie?</li>
     <li>Dlaczego <code>status</code> grupy jest wiadomością retained? Co zobaczyłby projektor włączony później, gdyby nie był?</li>
-    <li>Dlaczego jedno polecenie do diod dało też punkt, chociaż nie wysyłaliście niczego do serwera?</li>
+    <li>Dlaczego jedno polecenie do diod zaliczyło też zadanie, chociaż nie wysyłaliście niczego do serwera?</li>
     <li>Jakie zalety i jakie wady ma układ, w którym wszystko przechodzi przez jednego brokera?</li>
   </ol>
   <h2>Co jest w folderze gestlab</h2>

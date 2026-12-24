@@ -2,7 +2,7 @@
 
 Dla prowadzących. Grupa zna Pythona słabo albo wcale, więc każde zadanie idzie tym samym rytmem:
 
-1. **Paweł pokazuje** na projektorze to samo zadanie na swoim programie (grupa `g0`, gest Open_Palm): co wpisać, `test`, `uruchom`, efekt.
+1. **Paweł pokazuje** na projektorze to samo zadanie na swoim programie (grupa `g0`, gest Thumb_Up): co wpisać, `test`, `uruchom`, efekt.
 2. **Grupy robią** to u siebie, ze swoim gestem i swoją liczbą. Kuba i Paweł chodzą po sali, Sara stoi przy kamerze.
 3. **Wszyscy mają** „DOBRZE” przy tym zadaniu w `test.bat`, dopiero wtedy następne. Gdy czas minął, Paweł zostawia rozwiązanie na ekranie i grupy je przepisują. Nikt nie zostaje z tyłu.
 
@@ -25,20 +25,20 @@ Studenci piszą tylko w `main.py`, tylko między liniami TODO, w miejscach `___`
 
 ## Plan
 
-| Minuta | Co | Punkty |
-| --- | --- | --- |
-| 40–50 | Zadanie 1: diody (razem ze znalezieniem folderu i Notatnika) | 1 |
-| 50–58 | Zadanie 2: gest | 2 |
-| 58–73 | Zadanie 3: palce | 3 |
-| 73–83 | Zadanie 4: sejf | 4 |
-| 83–87 | Finał: sejf runda za rundą | +1 za każdy następny sejf |
-| 87–90 | Pytania i wyniki | |
+| Minuta | Co |
+| --- | --- |
+| 40–50 | Zadanie 1: diody (razem ze znalezieniem folderu i Notatnika) |
+| 50–58 | Zadanie 2: gest |
+| 58–73 | Zadanie 3: palce |
+| 73–82 | Zadanie 4: sejf |
+| 82–87 | Finał: wyścig na sekwencję |
+| 87–90 | Pytania i wyniki |
 
-Punkty za zadanie są raz, więc nie zależą od tego, czyj gest Sara pokazuje częściej. Bonus (kciuk, 2 pkt) robią tylko grupy, które się nudzą.
+Punktów nie ma. Na kafelku widać, ile z czterech zadań grupa zaliczyła, a po wyścigu jej najlepszy czas. Podczas zadań nikt się nie ściga: chodzi o to, żeby wszystkie grupy miały komplet. Bonus (kciuk) robią tylko grupy, które się nudzą.
 
 ## Minuta 40: start
 
-Na `lab.html`: **Gesty sterują: Lab** (gesty nie ruszają już slajdów), **Narzędzia → Zeruj punkty**.
+Na `lab.html`: **Gesty sterują: Lab** (gesty nie ruszają już slajdów), **Narzędzia → Wyzeruj tablicę**.
 
 Paweł: „Macie na pulpicie folder gestlab i kartkę. Piszecie w jednym pliku, main.py, tylko w miejscach z trzema kreskami. Po każdej zmianie robicie trzy rzeczy: Ctrl+S, test.bat, uruchom.bat.”
 
@@ -63,17 +63,17 @@ lab.publish("gestmq/led/cmd", {"action": "blink", "led": lab.led})
 **Pokaz (2 min).** „MediaPipe sam nazywa gest. My pytamy, czy to nasz.” TODO 2:
 
 ```python
-return hand.gesture == "Open_Palm"
+return hand.gesture == "Thumb_Up"
 ```
 
-„Dwa znaki równości to pytanie, a nie przypisanie.” Zapis, test, uruchomienie, Sara pokazuje otwartą dłoń: `[OK] zadanie 2`.
+„Dwa znaki równości to pytanie, a nie przypisanie.” Zapis, test, uruchomienie, Sara pokazuje kciuk w górę: `[OK] zadanie 2`.
 
-**Grupy.** Wpisują swój gest z kartki. Sara pokazuje po kolei: kciuk w górę, kciuk w dół, V, palec wskazujący, i powtarza kolejkę, aż każda grupa ma punkt.
+**Grupy.** Wpisują swój gest z kartki. Sara pokazuje po kolei: otwarta dłoń, pięść, V, palec wskazujący, i powtarza kolejkę, aż każda grupa ma zaliczone.
 
 | Grupa | Wpis |
 | --- | --- |
-| g1 | `"Thumb_Up"` |
-| g2 | `"Thumb_Down"` |
+| g1 | `"Open_Palm"` |
+| g2 | `"Closed_Fist"` |
 | g3 | `"Victory"` |
 | g4 | `"Pointing_Up"` |
 
@@ -98,7 +98,7 @@ Bez działającego zadania 3 nie ma sejfu, więc tu czekamy na wszystkich.
 
 **Typowe kłopoty:** zamienione `tip` i `pip` (test pokazuje tabelę z „ŹLE”), skasowane wcięcie.
 
-## Zadanie 4: sejf (10 min)
+## Zadanie 4: sejf (9 min)
 
 **Pokaz (3 min).** „Kamera widzi PIN pokazywany palcami. Wasze liczenie zamienia palce na cyfry. Zostało wysłać PIN, gdy są wszystkie cztery.” Paweł omawia cztery puste miejsca, ale zostawia je grupom: ile cyfr, czyj topic, co wysyłamy, jaki QoS. Pytanie do sali: „PIN nie może zginąć. QoS 0 czy 1?”
 
@@ -121,9 +121,24 @@ PIN wymyśla Sara. Serwer czyta go z tych samych klatek co grupy, więc nawet je
 
 **Typowe kłopoty:** `qos=0` (serwer odsyła wyjaśnienie), numer grupy bez `g`, `"cyfry"` w cudzysłowie. Program uruchomiony w połowie rundy czeka na następną: to normalne.
 
-## Finał (4 min)
+## Finał: wyścig (5 min)
 
-Wszystkie grupy mają uruchomiony program. Sara pokazuje PIN za PIN-em, trzy albo cztery rundy, każdy otwarty sejf to +1. Po ostatnim: **Zakończ**, wyniki na kafelkach.
+Każda grupa ma uruchomiony program z zadania 4. Nikt nic nie dopisuje. Na `lab.html` przycisk **Wyścig**.
+
+1. Grupa wysyła jedną osobę do kamery. Paweł klika nazwę grupy.
+2. Projektor odlicza 3, 2, 1, potem pokazuje cztery cyfry i rusza zegar.
+3. Osoba pokazuje je palcami po kolei, kciuk schowany. Biała ramka pokazuje, która cyfra jest teraz. Gdy przejdzie na następną, można zmieniać palce.
+4. Po czwartej cyfrze program grupy wysyła sekwencję i zegar staje. Czas zostaje na kafelku.
+
+Jedna próba to około 10 sekund i chwila na zmianę osoby, więc runda czterech grup zajmuje 2–3 minuty. Jeśli starczy czasu, druga runda: liczy się lepszy wynik. Najszybsza grupa ma na kafelku „najszybsi”.
+
+Paweł: „Pomyłka nie przerywa próby, tylko kosztuje sekundy. Szybciej nie znaczy lepiej: każdą cyfrę trzeba przytrzymać prawie sekundę, inaczej kamera jej nie zaliczy.”
+
+- Pomyłkowe kliknięcie albo grupa niegotowa: **Przerwij**, taka próba się nie liczy.
+- Po 45 sekundach próba kończy się sama.
+- Przycisk grupy jest szary: jej program nie działa, trzeba uruchomić `uruchom.bat`.
+- Palce odczytane, a zegar idzie dalej („czekam na program grupy”): w programie grupy jest błąd w zadaniu 3 albo 4, `test.bat` powie który.
+- Z uruchomionym `make pokaz-start` jest też przycisk **Pokaz**: Paweł może najpierw pokazać, jak to wygląda.
 
 ## Pytania na koniec (3 min)
 
@@ -137,10 +152,10 @@ Są na czwartej stronie instrukcji. Dwa wystarczą:
 | Co | Reakcja |
 | --- | --- |
 | Kamera gubi dłoń | Dłoń w ramce na małym obrazie, od połowy do trzech czwartych wysokości, światło z przodu. |
-| Kamera nie działa wcale | **Narzędzia → Odtwórz nagraną dłoń**: gesty i palce z nagrań. Do sejfu: **PIN do sejfu: 4 losowe cyfry**. Punkty liczą się tak samo. |
+| Kamera nie działa wcale | **Narzędzia → Odtwórz nagraną dłoń**: gesty i palce z nagrań. Do sejfu: **Cyfry do sejfu albo wyścigu**. Zadania zaliczają się tak samo. W wyścigu ten sam przycisk (**Cyfry do sejfu albo wyścigu**) pokazuje sekwencję grupy, klika się go po odliczaniu. |
 | Grupa zepsuła `main.py` | Ctrl+Z, a jeśli to nie pomaga: pobrać zestaw jeszcze raz ze strony `http://<adres Pi>:8080/kit/`. |
 | Grupa utknęła na dobre | Rozwiązania są w tym dokumencie i w `lab/rozwiazanie/main.py`. |
-| Brakuje czasu | Pomijamy finał. Zadanie 4 można skrócić, wpisując rozwiązanie na projektorze. |
+| Brakuje czasu | W finale tylko jedna runda. Zadanie 4 można skrócić, wpisując rozwiązanie na projektorze. |
 | Zostaje czas | Bonus z kciukiem i doświadczenia ze strony 3 instrukcji (`podglad.bat`, Last Will). |
 
 Bonus, rozwiązanie:
