@@ -15,7 +15,7 @@ MOSQUITTO ?= $(shell command -v mosquitto || echo /opt/homebrew/opt/mosquitto/sb
 
 .PHONY: setup test model requirements server-local dev-broker dev-detector dev-mapper dev-laptop \
         dev-dashboard dev-lab dev-led fake watch kit group groups replay record \
-        deploy laptop dashboard lab ap status logs sala sala-clear
+        deploy laptop dashboard lab kamera ap status logs sala sala-clear
 
 setup:
 	uv sync --extra detector --extra laptop
@@ -108,6 +108,13 @@ dashboard:
 
 lab:
 	open http://$(BROKER):8080/lab.html
+
+# aim the camera: its live picture in a window here, with hints (q ends). Goes through SSH only;
+# the detector on the Pi stops for that time and starts again afterwards
+kamera: model
+	@ssh $(PI) 'sudo systemctl stop gestmq-detector; trap "sudo systemctl start gestmq-detector" EXIT HUP INT TERM PIPE; \
+	  set -a; . /etc/gestmq/gestmq.env; cd /opt/gestmq && .venv/bin/python -m gestmq.tools.aim --send 2>/dev/null' \
+	  | uv run python -m gestmq.tools.aim 2>/dev/null
 
 ap:
 	ssh $(PI) 'sudo FORCE=1 bash $(SRC)/deploy/network/setup-ap.sh $(AP_PASSWORD)'

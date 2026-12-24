@@ -71,6 +71,7 @@ Gesty grup, punkty i przerwa między punktami są w `/etc/gestmq/lab.json` (wzó
 | `make lab` | otwiera widok na projektor |
 | `make groups BROKER=gestmq.local` | 4 grupy z rozwiązaniem wzorcowym naraz (próba bez studentów) |
 | `make group G=g3 BROKER=...` | jedna grupa z rozwiązaniem wzorcowym |
+| `make kamera` | podgląd z kamery Pi na laptopie z podpowiedziami, do ustawienia kamery (przez SSH, `q` kończy; detektor stoi w tym czasie) |
 | `make replay NAME=3_palce` | odtwarza nagraną dłoń w strumieniu (też przyciski w `lab.html`); plan B bez kamery |
 | `make record NAME=3_palce` | nagrywa prawdziwą dłoń z kamery do `lab/kit/probki/` |
 | `make kit` | buduje zestaw lokalnie do `dist/kit` |
