@@ -32,7 +32,8 @@ from mediapipe.tasks.python import vision
 
 from . import protocol
 from .config import BrokerSettings, env
-from .gestures import NO_GESTURE, Debouncer
+from .gestures import NO_GESTURE, Debouncer, thumb_gesture
+from .hand import Hand
 from .mqttio import Service, setup_logging, stop_event
 from .v4l2 import check_buffer_size
 
@@ -432,6 +433,11 @@ def main() -> int:
             # landmark stream: every frame with a hand (rate limited), and a
             # "no hand" message when it disappears, then once per second
             points = landmarks(result)
+            by_rule = {}
+            if points is not None and label == NO_GESTURE:
+                thumb = thumb_gesture(Hand(points, frame.shape[1], frame.shape[0]))
+                if thumb:  # not MediaPipe's own answer: marked, with the lowest score that counts
+                    label, score, by_rule = thumb, cfg.min_score, {"rule": "thumb"}
             interval = 1.0 / cfg.hand_hz if points is not None else 1.0
             if now_s - last_hand_s >= interval or (points is None and had_hand):
                 frame_no += 1
@@ -448,6 +454,7 @@ def main() -> int:
                     gesture=label if points is not None else None,
                     score=round(score, 2),
                     lm=points,
+                    **by_rule,
                 )
                 service.publish(protocol.HAND, payload, protocol.QOS_STREAM)
 
@@ -466,6 +473,7 @@ def main() -> int:
                     hand=hand,
                     score=round(score, 2),
                     mono_ns=mono_ns,
+                    **by_rule,
                 )
                 service.publish(protocol.GESTURE, payload, protocol.QOS_EVENT)
                 log.info("gesture %s (score %.2f, seq %d)", fired, score, seq)

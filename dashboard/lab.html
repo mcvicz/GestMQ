@@ -133,7 +133,8 @@
   .aim { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); max-width: 94%; padding: .5rem 1rem; border-radius: .7rem;
          background: #F5C04E; color: #1A1408; font: 650 1.15rem/1.25 var(--font); text-align: center; }
   .aim:empty { display: none; }
-  .readout { display: grid; grid-template-columns: 1.7fr .7fr 1.1fr; gap: 1.2rem; }
+  .readout { display: grid; grid-template-columns: .8fr 1.6fr; gap: .8rem 1.4rem; }
+  .readout > :first-child { grid-column: 1 / -1; }
   .readout > div { min-width: 0; }
   .readout .label { font-size: .95rem; margin-bottom: .35rem; white-space: nowrap; }
   .readout b { display: block; font: 650 1.9rem/1.15 var(--font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -158,8 +159,9 @@
     .connect { gap: .2rem 1.6rem; }
     .connect dd { font-size: 1.35rem; }
     .view { width: 11rem; }
-    .readout { grid-template-columns: 1.5fr 1fr; gap: .5rem .8rem; }
-    .readout > :last-child, .leds-row .label { display: none; }
+    .readout { gap: .4rem .8rem; }
+    .readout .label { margin-bottom: .15rem; }
+    .leds-row .label { display: none; }
     .readout b { font-size: 1.35rem; }
     .feed .row { grid-template-columns: 5.6rem 7rem 4.2rem minmax(0, 1fr) auto; }
     .feed .t { display: none; }

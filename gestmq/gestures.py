@@ -2,7 +2,35 @@
 
 from __future__ import annotations
 
+from .hand import Hand
+from .reference import is_up
+
 NO_GESTURE = "None"  # MediaPipe's label for "hand visible, no known gesture"
+
+THUMB_CLEAR = 0.25  # how far the thumb must stick out past the fist, in palm lengths
+
+
+def thumb_gesture(hand: Hand) -> str | None:
+    """Thumb_Up or Thumb_Down read from the 21 points, else None.
+
+    A second opinion for frames where MediaPipe finds the hand but names no
+    gesture. With the 320x240 USB camera in a dim room it missed 16 of 23
+    frames of a held thumb up, although the points were right. The rule: four
+    fingers folded, the thumb steep and clearly past the rest of the hand.
+    """
+    if any(is_up(hand, finger) for finger in ("index", "middle", "ring", "pinky")):
+        return None
+    points = [hand.point(i) for i in range(21)]
+    (base_x, base_y), (tip_x, tip_y) = points[2], points[4]
+    if abs(tip_y - base_y) < abs(tip_x - base_x):
+        return None
+    clear = THUMB_CLEAR * hand.palm_size()
+    fist = [y for _, y in points[5:]]
+    if min(fist) - tip_y > clear:
+        return "Thumb_Up"
+    if tip_y - max(fist) > clear:
+        return "Thumb_Down"
+    return None
 
 
 class Debouncer:

@@ -97,6 +97,7 @@ LED-y (opcjonalne): 4 zwykłe diody z rezystorami 220–330 Ω na pinach BCM 5, 
 | `gestmq/detector.py` | kamera + MediaPipe, publikuje gesty, strumień punktów dłoni i telemetrię |
 | `gestmq/mapper.py` | gest na komendę (tryby: wykład, media, lab), potwierdzenia, opóźnienia |
 | `gestmq/lab.py` | serwer laba: sprawdza zgłoszenia grup, punkty, LED-y, odtwarzanie próbek |
+| `gestmq/gestures.py` | jedno zdarzenie na gest; reguła na kciuk w górę i w dół z 21 punktów, gdy MediaPipe nie nazwie gestu (pole `rule`) |
 | `gestmq/hand.py`, `gestmq/reference.py` | geometria dłoni (też w zestawie studentów), wzorcowe liczenie palców |
 | `gestmq/clients/laptop.py` | komendy na klawisze: slajdy, pauza, głośność |
 | `gestmq/clients/led.py` | diody grup na GPIO (bez GPIO tylko log) |
